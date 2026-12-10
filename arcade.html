@@ -213,6 +213,8 @@ h1 em{font-style:normal;color:var(--crimson)}
     <button class="tb" data-act="run"><span>»</span>RUN</button>
     <button class="tb" data-act="use"><span>✋</span>USE</button>
     <button class="tb" data-act="gun"><span>🔫</span>GUN</button>
+    <button class="tb" data-act="horn" id="hornBtn" style="display:none"><span>📢</span>HORN</button>
+    <button class="tb" data-act="gear" id="gearBtn" style="display:none"><span>⚙</span>GEAR <b id="gearNum">1</b></button>
   </div>
 </div>
 
@@ -230,7 +232,7 @@ h1 em{font-style:normal;color:var(--crimson)}
   <div class="sub">Pokhara · Lakeside</div>
   <h1>MR <em>JUNIOR</em></h1>
   <div class="sub" style="color:#c6d0e2;letter-spacing:.18em">LAKESIDE LIFE</div>
-  <div class="blurb">A fan-made open world of the Nepali streamer Mr Junior. Walk his street, ride his scooter, punch a few people, cook momos at home, shoot the range and take the stage.</div>
+  <div class="blurb">A fan-made open world of the Nepali streamer Mr Junior. Walk his street, ride the scooter, bicycle, car or the little aeroplane, punch a few people, cook momos at home, shoot the range, dance at the club and take the stage.</div>
   <button class="btn" id="playBtn">TAP TO PLAY</button>
   <div class="keys">
     <div><b>W A S D</b> move</div>
@@ -242,6 +244,7 @@ h1 em{font-style:normal;color:var(--crimson)}
     <div><b>R</b> reload</div>
     <div><b>M</b> map</div>
     <div><b>Esc</b> pause</div>
+    <div><b>H</b> horn · <b>[ ]</b> gears</div>
     <div><b>Q</b> call the gang</div>
     <div><b>G</b> pistol out / away</div>
     <div><b>1-4</b> dance lanes</div>
@@ -257,7 +260,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 <div id="pause" class="screen hide">
   <div class="card glass">
     <h1 style="font-size:22px">PAUSED</h1>
-    <div style="font-size:11.5px;color:#aab5c9;line-height:1.6">WASD move · left click punch · E interact · Space jump · Shift run</div>
+    <div style="font-size:11.5px;color:#aab5c9;line-height:1.6">WASD move · left click punch · E interact / ride · Space jump · Shift run<br>H horn · [ ] gears · G pistol · M map</div>
     <button class="btn" id="resumeBtn">RESUME</button>
     <button class="btn ghost" id="saveBtn">SAVE NOW</button>
     <button class="btn ghost" id="qualityBtn">GRAPHICS: HIGH</button>
@@ -1172,6 +1175,8 @@ function gableRoof(w, d, h, mat, wallMat) {
 }
 
 var HOUSE_DOOR = null;
+var PARK = null, CLUB = null, AIRSTRIP = null;
+var AIRSTRIP_Z = -72;
 function house(o) {
   var g = new THREE.Group();
   g.position.set(o.x, 0, o.z);
@@ -1370,6 +1375,15 @@ function makeHuman(o) {
   }
   if (o.bag) {
     parts.push({ geo: new THREE.BoxGeometry(0.34, 0.4, 0.18), m: T(0, 1.2, -0.24), color: colOf(0x2e3b52) });
+  }
+  if (o.longHair) {
+    parts.push({ geo: new THREE.BoxGeometry(0.3, 0.46, 0.15), m: T(0, 1.55, -0.1), color: hairC });
+    parts.push({ geo: new THREE.BoxGeometry(0.09, 0.34, 0.12), m: T(-0.14, 1.6, 0.0), color: hairC });
+    parts.push({ geo: new THREE.BoxGeometry(0.09, 0.34, 0.12), m: T(0.14, 1.6, 0.0), color: hairC });
+  }
+  if (o.dress) {
+    parts.push({ geo: new THREE.BoxGeometry(0.5, 0.6, 0.36), m: T(0, 0.74, 0), color: colOf(o.dress) });
+    parts.push({ geo: new THREE.BoxGeometry(0.44, 0.16, 0.3), m: T(0, 1.06, 0), color: colOf(o.dress) });
   }
   var body = new THREE.Mesh(mergeGeos(parts, false), BODY_MAT);
   body.castShadow = true; body.receiveShadow = true;
@@ -1660,6 +1674,11 @@ function buildTrees() {
     if (Math.abs(sz) < 20) sz = sz < 0 ? rnd(-44, -20) : rnd(20, 44);
     trees.push({ x: sx, z: sz, s: rnd(0.8, 1.4), k: rint(1, 3) });
   }
+
+  // nothing grows on the airstrip
+  trees = trees.filter(function (t) {
+    return !(Math.abs(t.z - AIRSTRIP_Z) < 11 && Math.abs(t.x) < 168);
+  });
 
   var trunkGeo = new THREE.CylinderGeometry(0.17, 0.26, 1, 6);
   var blobGeo = new THREE.IcosahedronGeometry(1, 0);
@@ -2377,6 +2396,159 @@ function photoBoard(x, z, ry, w) {
   return g;
 }
 
+/* ---- the neighbourhood park ---- */
+function buildPark(cx, cz) {
+  var g = new THREE.Group();
+  g.position.set(cx, 0, cz);
+
+  // paved circle
+  g.add(mesh(new THREE.CylinderGeometry(7.2, 7.4, 0.14, 28), MAT.concrete, 0, 0.07, 0));
+  g.add(mesh(new THREE.CylinderGeometry(4.4, 4.4, 0.2, 24), MAT.stone, 0, 0.16, 0));
+
+  // fountain
+  g.add(mesh(new THREE.CylinderGeometry(2.6, 2.9, 0.7, 20), MAT.stone, 0, 0.55, 0));
+  g.add(mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.06, 20),
+    std({ color: 0x4f97c4, roughness: 0.1, metalness: 0.4, transparent: true, opacity: 0.9 }), 0, 0.9, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.34, 0.5, 1.5, 12), MAT.stone, 0, 1.55, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.9, 1.0, 0.24, 16), MAT.stone, 0, 2.3, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.05, 16),
+    std({ color: 0x6fb4d8, roughness: 0.08, metalness: 0.4, transparent: true, opacity: 0.85 }), 0, 2.4, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.16, 10, 8), MAT.gold, 0, 2.55, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.9, 6),
+    std({ color: 0xd8f0ff, transparent: true, opacity: 0.45, roughness: 0.1 }), 0, 3.0, 0));
+
+  // hedges ring with gaps for the paths
+  for (var a = 0; a < 16; a++) {
+    var ang = (a / 16) * Math.PI * 2;
+    if (a % 4 === 0) continue;
+    var hx = Math.cos(ang) * 11, hz = Math.sin(ang) * 11;
+    g.add(mesh(new THREE.BoxGeometry(2.6, 0.95, 1.1), MAT.leafA, hx, 0.48, hz)).rotation.y = ang + Math.PI / 2;
+  }
+  // flower beds
+  var petal = [0xd2453f, 0xe0b83a, 0xd06aa8, 0xf0f0e6];
+  for (var f = 0; f < 8; f++) {
+    var fa = (f / 8) * Math.PI * 2 + 0.2;
+    var fx = Math.cos(fa) * 8.6, fz = Math.sin(fa) * 8.6;
+    g.add(mesh(new THREE.BoxGeometry(2.2, 0.3, 1.1), MAT.brick, fx, 0.15, fz)).rotation.y = fa;
+    for (var q = 0; q < 7; q++) {
+      g.add(mesh(new THREE.SphereGeometry(0.13, 6, 5), std({ color: pick(petal), roughness: 0.8 }),
+        fx + rnd(-0.8, 0.8), 0.36, fz + rnd(-0.4, 0.4)));
+    }
+  }
+  // benches facing the fountain
+  for (var b = 0; b < 4; b++) {
+    var ba = (b / 4) * Math.PI * 2 + Math.PI / 4;
+    var bx = Math.cos(ba) * 6.1, bz = Math.sin(ba) * 6.1;
+    var bn = new THREE.Group();
+    bn.position.set(bx, 0, bz);
+    bn.rotation.y = -ba + Math.PI;
+    bn.add(mesh(new THREE.BoxGeometry(2.2, 0.1, 0.5), MAT.wood, 0, 0.45, 0));
+    bn.add(mesh(new THREE.BoxGeometry(2.2, 0.5, 0.09), MAT.wood, 0, 0.7, -0.24));
+    bn.add(mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), MAT.darkMetal, -0.95, 0.22, 0));
+    bn.add(mesh(new THREE.BoxGeometry(0.1, 0.45, 0.1), MAT.darkMetal, 0.95, 0.22, 0));
+    g.add(bn);
+  }
+  // children's swing
+  var sw = new THREE.Group();
+  sw.position.set(-9, 0, 9);
+  sw.add(mesh(new THREE.BoxGeometry(0.12, 3.0, 0.12), MAT.darkMetal, -1.6, 1.5, 0));
+  sw.add(mesh(new THREE.BoxGeometry(0.12, 3.0, 0.12), MAT.darkMetal, 1.6, 1.5, 0));
+  sw.add(mesh(new THREE.BoxGeometry(3.6, 0.14, 0.14), MAT.darkMetal, 0, 2.95, 0));
+  sw.add(mesh(new THREE.BoxGeometry(0.9, 0.08, 0.4), MAT.wood, 0, 0.62, 0));
+  sw.add(mesh(new THREE.BoxGeometry(0.04, 2.3, 0.04), MAT.metal, -0.4, 1.75, 0));
+  sw.add(mesh(new THREE.BoxGeometry(0.04, 2.3, 0.04), MAT.metal, 0.4, 1.75, 0));
+  g.add(sw);
+  scene.add(g);
+
+  // lamps, sign, trees
+  [[cx - 12, cz - 5], [cx + 12, cz + 5]].forEach(function (pp) {
+    scene.add(mesh(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8), MAT.darkMetal, pp[0], 1.8, pp[1]));
+    scene.add(mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }), pp[0], 3.7, pp[1]));
+  });
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.44),
+    new THREE.MeshStandardMaterial({ map: texSign("LAKESIDE PARK", "#1f4a2c", "#f4e6c9", "open 5am - 9pm"), roughness: 0.8 }));
+  sign.position.set(cx, 2.2, cz - 12.4);
+  scene.add(sign);
+  scene.add(mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), MAT.wood, cx - 2.3, 1.2, cz - 12.5));
+  scene.add(mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), MAT.wood, cx + 2.3, 1.2, cz - 12.5));
+
+  makeTree(cx - 15, cz + 12, 1.5, 1);
+  makeTree(cx + 16, cz - 10, 1.4, 2);
+  makeTree(cx + 13, cz + 14, 1.25, 0);
+
+  addCollider(cx, cz, 6, 6, "fountain");
+  addCollider(cx - 9, cz + 9, 4, 1.4, "swing");
+  PARK = { x: cx, z: cz };
+  return g;
+}
+
+/* ---- the club on the east end of the strip ---- */
+/* ---- a grass strip behind town, long enough to get airborne ---- */
+function buildAirstrip() {
+  var g = new THREE.Group();
+  g.position.set(0, 0, 0);
+  var strip = new THREE.Mesh(new THREE.PlaneGeometry(320, 14),
+    std({ color: 0x3a3d44, roughness: 0.95 }));
+  strip.rotation.x = -Math.PI / 2;
+  strip.position.set(0, 0.07, AIRSTRIP_Z);
+  strip.receiveShadow = true;
+  g.add(strip);
+  var paint = new THREE.MeshBasicMaterial({ color: 0xe8e4d8, transparent: true, opacity: 0.85, depthWrite: false });
+  for (var x = -150; x < 150; x += 16) {
+    var d2 = new THREE.Mesh(new THREE.PlaneGeometry(8, 0.4), paint);
+    d2.rotation.x = -Math.PI / 2;
+    d2.position.set(x, 0.12, AIRSTRIP_Z);
+    g.add(d2);
+  }
+  // wind sock + marker boards at the threshold
+  g.add(mesh(new THREE.CylinderGeometry(0.07, 0.09, 5, 6), MAT.darkMetal, -158, 2.5, AIRSTRIP_Z));
+  var sock = mesh(new THREE.ConeGeometry(0.35, 1.4, 8), std({ color: 0xe0552e, roughness: 0.8 }), -157.3, 4.6, AIRSTRIP_Z);
+  sock.rotation.z = Math.PI / 2;
+  g.add(sock);
+  scene.add(g);
+  AIRSTRIP = { x: 0, z: AIRSTRIP_Z };
+  return g;
+}
+
+function buildClub(cx, cz) {
+  var g = new THREE.Group();
+  g.position.set(cx, 0, cz);
+  var dark = std({ color: 0x1b1e2b, roughness: 0.72 });
+  var neonPink = new THREE.MeshBasicMaterial({ color: 0xff3fa4 });
+  var neonBlue = new THREE.MeshBasicMaterial({ color: 0x33e0ff });
+
+  g.add(mesh(new THREE.BoxGeometry(20, 8, 14), dark, 0, 4, 0));
+  g.add(mesh(new THREE.BoxGeometry(20.6, 0.5, 14.6), std({ color: 0x2a2f42, roughness: 0.8 }), 0, 8.2, 0));
+  // neon bands
+  [[0, 8.5, 0, 20.8, 0.22, 0.22], [0, 2.6, 7.06, 20.2, 0.18, 0.18]].forEach(function (n) {
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(n[3], n[4], n[5]), neonPink)).position.set(n[0], n[1], n[2]);
+  });
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.4, 0.2), neonBlue)).position.set(-10.1, 5, 7.05);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 5.4, 0.2), neonBlue)).position.set(10.1, 5, 7.05);
+  // doorway + glow
+  g.add(mesh(new THREE.BoxGeometry(4.2, 3.4, 0.4), std({ color: 0x0f1119, roughness: 0.6 }), 0, 1.7, 7.1));
+  g.add(mesh(new THREE.BoxGeometry(3.6, 3.0, 0.2), new THREE.MeshBasicMaterial({ color: 0x2a1140 }), 0, 1.6, 7.24));
+  // sign
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.6),
+    new THREE.MeshStandardMaterial({ map: texSign("LAKESIDE CLUB", "#12060f", "#ff5fb0", "music · dance · momo"), roughness: 0.7 }));
+  sign.position.set(0, 6.1, 7.08);
+  g.add(sign);
+  // speakers
+  [-6.4, 6.4].forEach(function (sx) {
+    g.add(mesh(new THREE.BoxGeometry(1.5, 2.6, 1.2), MAT.black, sx, 1.3, 7.4));
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 14), std({ color: 0x3a3f4a, roughness: 0.6 }), sx, 1.8, 8.05)).rotation.x = Math.PI / 2;
+    g.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.2, 12), std({ color: 0x5a6070, roughness: 0.5 }), sx, 0.9, 8.05)).rotation.x = Math.PI / 2;
+  });
+  // dance floor glow in front
+  g.add(mesh(new THREE.BoxGeometry(9, 0.08, 6),
+    new THREE.MeshBasicMaterial({ color: 0x3a1f5a, transparent: true, opacity: 0.85 }), 0, 0.1, 11));
+  scene.add(g);
+  addCollider(cx, cz, 20, 14, "club");
+  addInteract(cx, cz + 9.4, 4, "Dance inside the club", startDance);
+  CLUB = { x: cx, z: cz };
+  return g;
+}
+
 function buildBusStop(x, z) {
   var g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -2542,6 +2714,9 @@ function bindInput() {
     if (k === "r") reloadGun();
     if (k === "q") callGang();
     if (k === "t") jrSay("masu", 0);
+    if (k === "h") bikeHorn();
+    if (k === "]") shiftGear(1);
+    if (k === "[") shiftGear(-1);
     if (k === "m") { D.mapWrap.style.display = D.mapWrap.style.display === "block" ? "none" : "block"; }
     if (k === "1" || k === "2" || k === "3" || k === "4") danceKey(parseInt(k, 10) - 1);
   });
@@ -2652,6 +2827,8 @@ function bindInput() {
       else if (act === "jump") jump();
       else if (act === "use") tryInteract();
       else if (act === "gun") toggleGun();
+      else if (act === "horn") bikeHorn();
+      else if (act === "gear") shiftGear(1);
       else if (act === "run") { KEYS.shift = !KEYS.shift; b.classList.toggle("on", KEYS.shift); }
     }, { passive: false });
     b.addEventListener("mousedown", function (e) {
@@ -2660,6 +2837,8 @@ function bindInput() {
       else if (act === "jump") jump();
       else if (act === "use") tryInteract();
       else if (act === "gun") toggleGun();
+      else if (act === "horn") bikeHorn();
+      else if (act === "gear") shiftGear(1);
       else if (act === "run") { KEYS.shift = !KEYS.shift; b.classList.toggle("on", KEYS.shift); }
     });
   });
@@ -2868,7 +3047,7 @@ function updatePlayer(dt) {
   if (player.riding) {
     // seated on the scooter: hips on the seat, knees forward, hands on the bars
     var lean = -BIKE.steer * 0.16;
-    rig.g.position.set(player.pos.x, 0.06, player.pos.z);
+    rig.g.position.set(player.pos.x, rideDef().seatY + BIKE.alt, player.pos.z);
     rig.g.rotation.z = lean;
     rig.legL.rotation.x = lerp(rig.legL.rotation.x, -1.06, dt * 10);
     rig.legR.rotation.x = lerp(rig.legR.rotation.x, -0.98, dt * 10);
@@ -3106,37 +3285,204 @@ function particles(pos, n, color) {
 }
 var PARTS = [];
 
-/* ---------------------------------------------------------------- 20. bike */
-var BIKE = { mesh: null, pos: new THREE.Vector3(-66, 0, -9.6), yaw: 0.4, speed: 0, steer: 0 };
-function buildBike() {
-  BIKE.mesh = makeScooter(0xb03a30);
-  BIKE.mesh.position.copy(BIKE.pos);
-  BIKE.mesh.rotation.y = BIKE.yaw;
-  scene.add(BIKE.mesh);
-  addInteract(BIKE.pos.x, BIKE.pos.z, 3, "Ride the scooter", toggleRide);
+/* ---- other rides: bicycle, car, little aeroplane ---- */
+function makeBicycle() {
+  var g = new THREE.Group();
+  var frameMat = std({ color: 0x1f6f8b, roughness: 0.45, metalness: 0.55 });
+  var tyreMat = std({ color: 0x1a1b20, roughness: 0.9 });
+  var chrome = std({ color: 0xb9c0c8, roughness: 0.3, metalness: 0.85 });
+  var wheels = [];
+  [0.62, -0.62].forEach(function (z) {
+    var w = new THREE.Group();
+    w.position.set(0, 0.36, z);
+    var tyre = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 6, 16), tyreMat);
+    tyre.rotation.y = Math.PI / 2;
+    w.add(tyre);
+    for (var i = 0; i < 4; i++) {
+      var sp = mesh(new THREE.BoxGeometry(0.02, 0.6, 0.02), chrome, 0, 0, 0);
+      sp.rotation.z = i * Math.PI / 4;
+      w.add(sp);
+    }
+    g.add(w);
+    wheels.push(w);
+  });
+  g.add(mesh(new THREE.BoxGeometry(0.07, 0.07, 0.9), frameMat, 0, 0.62, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.06, 0.5, 0.06), frameMat, 0, 0.42, 0.42)).rotation.x = 0.35;
+  g.add(mesh(new THREE.BoxGeometry(0.06, 0.55, 0.06), frameMat, 0, 0.4, -0.4)).rotation.x = -0.3;
+  g.add(mesh(new THREE.BoxGeometry(0.42, 0.05, 0.1), frameMat, 0, 0.92, 0.44));
+  g.add(mesh(new THREE.BoxGeometry(0.06, 0.06, 0.3), chrome, 0, 0.9, 0.36));
+  g.add(mesh(new THREE.BoxGeometry(0.16, 0.07, 0.3), std({ color: 0x2a2b31, roughness: 0.9 }), 0, 0.76, -0.3));
+  g.add(mesh(new THREE.BoxGeometry(0.26, 0.2, 0.2), std({ color: 0x8a6b3d, roughness: 0.9 }), 0, 0.86, 0.5));
+  g.userData.wheels = wheels;
+  return g;
 }
-function toggleRide() {
-  if (player.riding) { dismountBike(); return; }
-  if (player.pos.distanceTo(BIKE.pos) > 4) { toast("The scooter is parked at home."); return; }
+
+function makeCar() {
+  var g = new THREE.Group();
+  var paint = std({ color: 0x2f6f9e, roughness: 0.32, metalness: 0.55 });
+  var paint2 = std({ color: 0xe8eaee, roughness: 0.35, metalness: 0.4 });
+  var tyreMat = std({ color: 0x16171b, roughness: 0.95 });
+  var rim = std({ color: 0xaeb6bf, roughness: 0.3, metalness: 0.9 });
+  g.add(mesh(new THREE.BoxGeometry(1.72, 0.52, 3.9), paint, 0, 0.62, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.76, 0.16, 3.5), paint2, 0, 0.9, -0.1));
+  g.add(mesh(new THREE.BoxGeometry(1.56, 0.62, 1.95), paint, 0, 1.2, -0.2));
+  g.add(mesh(new THREE.BoxGeometry(1.5, 0.5, 0.1), MAT.glass, 0, 1.22, 0.78));
+  g.add(mesh(new THREE.BoxGeometry(1.5, 0.44, 0.1), MAT.glass, 0, 1.22, -1.18));
+  g.add(mesh(new THREE.BoxGeometry(0.1, 0.44, 1.7), MAT.glass, 0.78, 1.22, -0.2));
+  g.add(mesh(new THREE.BoxGeometry(0.1, 0.44, 1.7), MAT.glass, -0.78, 1.22, -0.2));
+  var wheels = [];
+  [[0.82, 1.25], [-0.82, 1.25], [0.82, -1.25], [-0.82, -1.25]].forEach(function (w) {
+    var t = new THREE.Group();
+    t.position.set(w[0], 0.38, w[1]);
+    t.add(mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.22, 14), tyreMat, 0, 0, 0)).rotation.z = Math.PI / 2;
+    t.add(mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.24, 10), rim, 0, 0, 0)).rotation.z = Math.PI / 2;
+    g.add(t);
+    wheels.push(t);
+  });
+  var lampMat = new THREE.MeshBasicMaterial({ color: 0xfff0b0 });
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), lampMat)).position.set(0.55, 0.72, 1.96);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.18, 0.08), lampMat)).position.set(-0.55, 0.72, 1.96);
+  var tailMat = new THREE.MeshBasicMaterial({ color: 0xd8342a });
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.07), tailMat)).position.set(0.6, 0.74, -1.96);
+  g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.16, 0.07), tailMat)).position.set(-0.6, 0.74, -1.96);
+  g.userData.wheels = wheels;
+  return g;
+}
+
+function makePlane() {
+  var g = new THREE.Group();
+  var body = std({ color: 0xf2f4f7, roughness: 0.42, metalness: 0.35 });
+  var trim = std({ color: 0xc0392b, roughness: 0.5, metalness: 0.2 });
+  var dark = std({ color: 0x23262d, roughness: 0.8 });
+  g.add(mesh(new THREE.CylinderGeometry(0.52, 0.42, 5.2, 12), body, 0, 1.0, 0)).rotation.x = Math.PI / 2;
+  g.add(mesh(new THREE.ConeGeometry(0.52, 0.9, 12), trim, 0, 1.0, 3.0)).rotation.x = Math.PI / 2;
+  g.add(mesh(new THREE.BoxGeometry(9.4, 0.16, 1.5), body, 0, 1.05, 0.15));
+  g.add(mesh(new THREE.BoxGeometry(3.2, 0.14, 0.9), trim, 0, 1.06, 0.15));
+  g.add(mesh(new THREE.BoxGeometry(3.4, 0.12, 0.8), body, 0, 1.32, -2.3));
+  g.add(mesh(new THREE.BoxGeometry(0.12, 1.1, 0.9), trim, 0, 1.7, -2.5));
+  g.add(mesh(new THREE.BoxGeometry(0.7, 0.5, 0.9), MAT.glass, 0, 1.45, 0.9));
+  var prop = new THREE.Group();
+  prop.position.set(0, 1.0, 3.5);
+  prop.add(mesh(new THREE.BoxGeometry(0.14, 2.0, 0.06), dark, 0, 0, 0));
+  prop.add(mesh(new THREE.BoxGeometry(2.0, 0.14, 0.06), dark, 0, 0, 0));
+  g.add(prop);
+  g.userData.prop = prop;
+  var wheels = [];
+  [[0.9, 1.4], [-0.9, 1.4], [0, -1.9]].forEach(function (w) {
+    var t = new THREE.Group();
+    t.position.set(w[0], 0.34, w[1]);
+    t.add(mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.16, 12), dark, 0, 0, 0)).rotation.z = Math.PI / 2;
+    g.add(t);
+    wheels.push(t);
+  });
+  g.add(mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), dark, 0.9, 0.62, 1.4));
+  g.add(mesh(new THREE.BoxGeometry(0.12, 0.7, 0.12), dark, -0.9, 0.62, 1.4));
+  g.userData.wheels = wheels;
+  return g;
+}
+
+/* ---------------------------------------------------------------- 20. rides */
+var BIKE = {
+  mesh: null, pos: new THREE.Vector3(-66, 0, -9.6), yaw: 0.4,
+  speed: 0, steer: 0, kind: "scooter", gear: 1, alt: 0
+};
+var RIDE_DEFS = {
+  scooter: { label: "scooter", maxV: 17, accel: 9, turn: 1.6, seatY: 0.06, gears: [0.62, 1, 1.3], horn: 1 },
+  cycle:   { label: "bicycle", maxV: 11, accel: 5.5, turn: 2.3, seatY: 0.16, gears: [0.7, 1, 1.15], horn: 1.5 },
+  car:     { label: "car", maxV: 30, accel: 8.5, turn: 1.05, seatY: 0.02, gears: [0.55, 1, 1.42], horn: 0.8 },
+  plane:   { label: "aeroplane", maxV: 44, accel: 7, turn: 0.85, seatY: 0.34, gears: [0.6, 1, 1.25], horn: 1.2, flies: true }
+};
+var VEHICLES = [];
+function parkVehicle(kind, x, z, yaw) {
+  var mesh = kind === "car" ? makeCar()
+    : kind === "cycle" ? makeBicycle()
+    : kind === "plane" ? makePlane() : makeScooter(0xb03a30);
+  mesh.position.set(x, 0, z);
+  mesh.rotation.y = yaw || 0;
+  mesh.userData.dynRoot = true;
+  scene.add(mesh);
+  var v = { kind: kind, mesh: mesh, home: new THREE.Vector3(x, 0, z), yaw: yaw || 0 };
+  VEHICLES.push(v);
+  return v;
+}
+function buildBike() {
+  parkVehicle("scooter", -66, -9.6, 0.4);
+  parkVehicle("cycle", -46, 9.6, 1.1);
+  parkVehicle("car", 16, -12.9, 0);
+  parkVehicle("plane", -150, AIRSTRIP_Z, Math.PI * 0.5);
+  BIKE.kind = "scooter";
+  BIKE.mesh = VEHICLES[0].mesh;
+  BIKE.pos.copy(VEHICLES[0].home);
+  BIKE.yaw = VEHICLES[0].yaw;
+}
+function rideDef() { return RIDE_DEFS[BIKE.kind] || RIDE_DEFS.scooter; }
+function nearestVehicle() {
+  var best = null, bd = 25;
+  for (var i = 0; i < VEHICLES.length; i++) {
+    var v = VEHICLES[i];
+    var d = dist2(player.pos.x, player.pos.z, v.mesh.position.x, v.mesh.position.z);
+    if (d < bd) { bd = d; best = v; }
+  }
+  return best;
+}
+function mountVehicle(v) {
+  if (!v) { toast("No ride nearby — the scooter is parked at home."); return; }
+  BIKE.kind = v.kind;
+  BIKE.mesh = v.mesh;
+  BIKE.pos.copy(v.mesh.position);
+  BIKE.yaw = v.mesh.rotation.y;
+  BIKE.speed = 0; BIKE.steer = 0; BIKE.alt = 0; BIKE.gear = 1;
   player.riding = true;
-  BIKE.speed = 0;
   S.rides++;
   quest("ride");
   A.bike(0, true);
   jrSay("bike", 3000);
-  toast("Ride: <b>W/S</b> throttle · <b>A/D</b> steer · <b>E</b> step off");
+  var d = rideDef();
+  toast("Riding the <b>" + d.label + "</b> · <b>W/S</b> throttle · <b>A/D</b> steer · <b>H</b> horn · <b>[ ]</b> gear · <b>E</b> step off");
+  showRideBtns(true);
   updateHUD();
 }
+function toggleRide() {
+  if (player.riding) { dismountBike(); return; }
+  mountVehicle(nearestVehicle());
+}
 function dismountBike() {
+  if (BIKE.alt > 1.5) { toast("Land first — you are still in the air."); return; }
   player.riding = false;
   A.bike(0, false);
-  player.pos.set(BIKE.pos.x + Math.cos(BIKE.yaw) * 1.6, 0, BIKE.pos.z - Math.sin(BIKE.yaw) * 1.6);
+  var side = BIKE.yaw + Math.PI * 0.5;
+  player.pos.set(BIKE.pos.x + Math.sin(side) * 1.5, 0, BIKE.pos.z + Math.cos(side) * 1.5);
   collideMove(player.pos, RADIUS);
+  BIKE.speed = 0; BIKE.steer = 0; BIKE.alt = 0;
+  BIKE.mesh.rotation.z = 0;
+  showRideBtns(false);
+  toast("Stepped off the " + rideDef().label + ".");
 }
-function bikeHorn() { A.honk(); }
+function showRideBtns(on) {
+  var hb = document.getElementById("hornBtn"), gb = document.getElementById("gearBtn");
+  if (hb) hb.style.display = on ? "flex" : "none";
+  if (gb) gb.style.display = on ? "flex" : "none";
+}
+function bikeHorn() {
+  A.honk();
+  var d = rideDef();
+  if (BIKE.kind === "car") toast("<b>PEEP PEEP!</b> Car horn.");
+  else if (BIKE.kind === "plane") toast("✈ Horn.");
+  else if (BIKE.kind === "cycle") toast("🔔 Ting ting!");
+  else toast("📢 Beep beep!");
+  camShake = Math.max(camShake, 0.06);
+}
+function shiftGear(dir) {
+  if (!player.riding) { toast("Gears only matter on a ride."); return; }
+  BIKE.gear = clamp(BIKE.gear + dir, 1, 3);
+  var gn = document.getElementById("gearNum");
+  if (gn) gn.textContent = BIKE.gear;
+  toast("GEAR " + BIKE.gear + (BIKE.gear === 1 ? " · slow and steady" : BIKE.gear === 3 ? " · full speed" : ""));
+}
 function updateBike(dt) {
   if (!BIKE.mesh) return;
   var wheels = BIKE.mesh.userData.wheels;
+  var def = rideDef();
   if (player.riding) {
     var throttle = 0, steer = 0;
     if (KEYS.w || KEYS.arrowup) throttle += 1;
@@ -3144,23 +3490,36 @@ function updateBike(dt) {
     if (KEYS.a || KEYS.arrowleft) steer += 1;
     if (KEYS.d || KEYS.arrowright) steer -= 1;
     if (touchMove.active) { throttle -= touchMove.y; steer -= touchMove.x; }
-    var maxV = KEYS.shift ? 22 : 15;
-    BIKE.speed += throttle * dt * (throttle > 0 ? 9 : 6);
-    BIKE.speed *= (1 - dt * 0.55);
-    BIKE.speed = clamp(BIKE.speed, -5, maxV);
+    var gearMul = def.gears[BIKE.gear - 1] || 1;
+    var maxV = def.maxV * gearMul * (KEYS.shift ? 1.12 : 1);
+    /* the plane needs a long run-up before the wheels leave the grass */
+    var accel = def.accel * (def.flies && BIKE.alt < 1 ? 1.25 : 1) * (0.55 + 0.45 * gearMul);
+    if (throttle > 0) BIKE.speed += throttle * dt * accel;
+    else if (throttle < 0) BIKE.speed += throttle * dt * accel * 1.5;
+    BIKE.speed *= (1 - dt * (def.flies ? 0.18 : 0.5));
+    BIKE.speed = clamp(BIKE.speed, -maxV * 0.3, maxV);
     BIKE.steer = lerp(BIKE.steer, steer, dt * 6);
-    BIKE.yaw += BIKE.steer * dt * clamp(Math.abs(BIKE.speed) / 6, 0, 1.6) * 1.5 * Math.sign(BIKE.speed || 1);
+    BIKE.yaw += BIKE.steer * dt * clamp(Math.abs(BIKE.speed) / 6, 0, 1.6) * def.turn * Math.sign(BIKE.speed || 1);
 
     var fwd = new THREE.Vector3(Math.sin(BIKE.yaw), 0, Math.cos(BIKE.yaw));
     var np = BIKE.pos.clone().add(fwd.clone().multiplyScalar(BIKE.speed * dt));
-    var before = np.clone();
-    collideMove(np, 0.8);
-    if (np.distanceTo(before) > 0.02) {
-      BIKE.speed *= -0.25;
-      camShake = Math.max(camShake, 0.3);
-      A.hit();
+
+    if (def.flies) {
+      /* lift off above 15 m/s, glide down when he eases off */
+      if (BIKE.speed > 15) BIKE.alt = Math.min(70, BIKE.alt + dt * (BIKE.speed - 14) * 0.45);
+      else BIKE.alt = Math.max(0, BIKE.alt - dt * 7);
+    } else if (BIKE.alt > 0) BIKE.alt = 0;
+
+    if (BIKE.alt < 2) {
+      var before = np.clone();
+      collideMove(np, BIKE.kind === "car" ? 1.1 : 0.8);
+      if (np.distanceTo(before) > 0.02) {
+        BIKE.speed *= -0.25;
+        camShake = Math.max(camShake, 0.3);
+        A.hit();
+      }
+      if (inLake(np.x, np.z) && BIKE.kind !== "plane") { np.copy(BIKE.pos); BIKE.speed = 0; }
     }
-    if (inLake(np.x, np.z)) { np.copy(BIKE.pos); BIKE.speed = 0; }
     np.x = clamp(np.x, -235, 235); np.z = clamp(np.z, -145, 330);
     BIKE.pos.copy(np);
     player.pos.copy(BIKE.pos);
@@ -3168,25 +3527,31 @@ function updateBike(dt) {
     A.bike(clamp(Math.abs(BIKE.speed) / 18, 0, 1), true);
     BIKE.audioOn = true;
     if (wheels) wheels.forEach(function (w) { w.rotation.x += BIKE.speed * dt * 3; });
-    BIKE.mesh.rotation.z = -BIKE.steer * clamp(BIKE.speed / 14, 0, 1) * 0.35;
-    // run over pedestrians
-    for (var i = 0; i < NPCS.length; i++) {
-      var n = NPCS[i];
-      if (n.down || n.hitCd > 0) continue;
-      if (n.pos.distanceTo(BIKE.pos) < 1.4 && Math.abs(BIKE.speed) > 6) {
-        n.vel = fwd.clone().multiplyScalar(7); n.stagger = 0.9; n.hp -= 22; n.hitCd = 1.5; n.hostile = true;
-        A.hit(); camShake = 0.25;
-        toast("<b>" + n.name + "</b> got clipped. <span class='r'>Careful!</span>");
-        if (n.hp <= 0) { n.down = true; n.respawn = 20; }
+    if (BIKE.mesh.userData.prop) BIKE.mesh.userData.prop.rotation.z += dt * (6 + Math.abs(BIKE.speed));
+    var lean = -BIKE.steer * clamp(BIKE.speed / 14, 0, 1) * (def.flies ? 0.5 : 0.35);
+    BIKE.mesh.rotation.z = lean;
+    BIKE.mesh.rotation.x = def.flies ? clamp(-BIKE.speed / 90, -0.16, 0) : 0;
+    // run over pedestrians (not while flying over them)
+    if (BIKE.alt < 1.2) {
+      for (var i = 0; i < NPCS.length; i++) {
+        var n = NPCS[i];
+        if (n.down || n.hitCd > 0) continue;
+        if (n.pos.distanceTo(BIKE.pos) < 1.5 && Math.abs(BIKE.speed) > 6) {
+          n.vel = fwd.clone().multiplyScalar(7); n.stagger = 0.9; n.hp -= 22; n.hitCd = 1.5; n.hostile = true;
+          A.hit(); camShake = 0.25;
+          toast("<b>" + n.name + "</b> got clipped. <span class='r'>Careful!</span>");
+          if (n.hp <= 0) { n.down = true; n.respawn = 20; }
+        }
       }
     }
   } else {
-    if (player.riding !== BIKE.audioOn) { A.bike(0, false); BIKE.audioOn = false; }
+    if (BIKE.audioOn) { A.bike(0, false); BIKE.audioOn = false; }
     BIKE.mesh.rotation.z = 0;
+    BIKE.mesh.rotation.x = 0;
   }
   BIKE.mesh.position.copy(BIKE.pos);
+  BIKE.mesh.position.y = (player.riding ? BIKE.alt : 0) + (player.riding ? Math.sin(simTime * 14) * 0.012 : 0);
   BIKE.mesh.rotation.y = BIKE.yaw;
-  BIKE.mesh.position.y = player.riding ? Math.sin(simTime * 14) * 0.012 : 0;
 }
 
 /* ---------------------------------------------------------------- 21. can targets */
@@ -3249,6 +3614,8 @@ function spawnNPC(o) {
     skin: o.skin || null,
     cap: o.cap || null,
     bag: !!o.bag,
+    longHair: !!o.longHair,
+    dress: o.dress || null,
     scale: o.scale || 1
   });
   var n = {
@@ -3708,6 +4075,21 @@ var nearInteract = null, nearNPC = null;
 function findNear() {
   nearInteract = null; nearNPC = null;
   var best = 1e9;
+  if (player.riding) {
+    nearInteract = { x: player.pos.x, z: player.pos.z, label: BIKE.alt > 1.5 ? "Land to step off" : "Step off the " + rideDef().label, fn: dismountBike };
+    D.prompt.style.display = "block";
+    D.promptText.textContent = nearInteract.label;
+    D.prompt.querySelector("kbd").textContent = "E";
+    return;
+  }
+  var nv = nearestVehicle();
+  if (nv && dist2(player.pos.x, player.pos.z, nv.mesh.position.x, nv.mesh.position.z) < 20.25) {
+    nearInteract = { x: nv.mesh.position.x, z: nv.mesh.position.z, label: "Ride the " + RIDE_DEFS[nv.kind].label, fn: function () { mountVehicle(nv); } };
+    D.prompt.style.display = "block";
+    D.promptText.textContent = nearInteract.label;
+    D.prompt.querySelector("kbd").textContent = "E";
+    return;
+  }
   for (var i = 0; i < INTERACTS.length; i++) {
     var it = INTERACTS[i];
     var d = dist2(it.x, it.z, player.pos.x, player.pos.z);
@@ -4354,10 +4736,13 @@ window.addEventListener("orientationchange", function () { setTimeout(resize, 22
 /* ---------------------------------------------------------------- 35. boot */
 function buildExtras() {
   buildTemple(-34, 44);
+  buildPark(-118, 34);
+  buildAirstrip();
+  buildClub(104, 26);
   buildWheels(-34, 37.6, 11, 0);
   buildWheels(84, 44.5, 7, 0);
   buildDhara(-44, 26);
-  buildDhara(96, 20);
+  buildDhara(84, 14);
   photoBoard(-67, 3.2, Math.PI * 0.9, 2.1);
   photoBoard(6, -15.4, 0, 2.4);
   photoBoard(46, 27.5, Math.PI, 2.7);
@@ -4409,6 +4794,25 @@ function spawnPeople() {
     var n = spawnNPC({ x: v[0], z: v[1], radius: 1.0, speed: 0,
       name: ["Bikash dai", "Sanjay", "Puja", "Ramesh", "Anisha"][i], bag: false });
     n.vendor = true;
+  });
+  // the women of the neighbourhood
+  var women = [
+    [-56, 8.6], [-49, -9.9], [3, 10.2], [30, -9.4], [-72, 8.8],
+    [44, -10.2], [70, 12.6], [-95, 8.2], [-16, 9.9], [56, 10.4]
+  ];
+  var womenNames = ["Sarita", "Nisha didi", "Manisha", "Bina didi", "Rojina", "Anjali", "Kabita", "Sunita", "Srijana", "Laxmi didi"];
+  women.forEach(function (w, i) {
+    spawnNPC({
+      x: w[0], z: w[1], radius: rnd(3, 7), longHair: true,
+      dress: pick([0xc2453f, 0x8e3fa8, 0x2f7a9e, 0xd08a2c, 0x2f8a5a]),
+      name: womenNames[i % womenNames.length]
+    });
+  });
+  // kids running about
+  var kids = [[-60, 5.8], [-54.5, 6.6], [-52.8, 7.6], [10, 8.4], [12.2, 9.1], [26, 6.4]];
+  var kidNames = ["Aayush", "Sneha", "Bibek", "Rohan", "Pooja", "Kiran"];
+  kids.forEach(function (k, i) {
+    spawnNPC({ x: k[0], z: k[1], radius: 5, scale: 0.64, speed: 2.6, name: kidNames[i % kidNames.length] });
   });
   // crowd around the stage
   for (var i = 0; i < 6; i++) {
@@ -4481,6 +4885,7 @@ function boot() {
       this.textContent = "GRAPHICS: " + (QUALITY.high ? "HIGH" : "FAST");
     });
     $("#homeBtn").addEventListener("click", function () {
+      if (player.riding) { player.riding = false; BIKE.alt = 0; BIKE.speed = 0; showRideBtns(false); }
       player.pos.set(-58, 0, -10);
       player.inHouse = false;
       togglePause();
@@ -4519,6 +4924,8 @@ if (/[?&]debug/.test(location.search)) {
     NPCS: NPCS, GANG: GANG, CAN_TARGETS: CAN_TARGETS, BIKE: BIKE,
     start: startGame, pause: togglePause, punch: doPunch, gun: fireGun,
     interact: tryInteract, ride: toggleRide, home: enterHome, leave: leaveHome,
+    vehicles: VEHICLES, horn: bikeHorn, gear: shiftGear, mount: mountVehicle,
+    dismount: dismountBike, rideDef: rideDef, park: function () { return PARK; }, club: function () { return CLUB; },
     chore: chore, dance: startDance, danceKey: danceKey, quests: checkQuests,
     persist: persist, say: jrSay, money: money, subs: addSubs, hype: addHype,
     keys: KEYS, getCans: function () { return CAN_TARGETS; },
