@@ -142,8 +142,44 @@ The token is the only credential, and it never leaves the phone's `localStorage`
 4. Repository access → **Only select repositories** → `sarthakdev`.
 5. Permissions → Repository permissions → **Contents: Read and write**.
 6. Generate, copy the `github_pat_…` value, paste it into Studio.
+7. Choose a **passcode** (6+ characters). Studio encrypts the token with it and never
+   stores the token in readable form again.
 
 When it expires, generate a new one and paste it in **Settings → Connection**.
+
+### Security — what is and is not possible
+
+A GitHub Pages site has no server, so **anyone can open `/admin.html` and read the code**.
+That is a property of static hosting, not a mistake: the file is public, exactly like
+`index.html`. Hiding it is pointless — the repository itself is public, which is another way
+of reading the same file.
+
+What is protected is the only thing that matters: **the ability to change anything**.
+
+- **Publishing needs the token.** Without it, Studio is a dead form — a visitor who opens the
+  page has no credential, no data, and no write access to the repository.
+- **The token is never stored in readable form.** It is encrypted with **AES-256-GCM**, using
+  a key stretched from your passcode with **PBKDF2, 210,000 rounds**. What sits in the
+  phone's storage is ciphertext — no token, no usable key.
+- **Studio locks itself.** After 3 minutes without a tap, or 20 seconds after you switch away
+  from the app, the token is dropped from memory and the editor UI is cleared from the page.
+- **Eight wrong passcodes wipe the vault**, so a phone someone else is holding cannot be
+  brute-forced; you simply paste a fresh token afterwards.
+- **Forgetting the passcode is recoverable** — the "Forgot passcode?" button wipes the
+  encrypted blob and you start again with a new token. It can never leak the old one.
+- **A strict CSP** (`connect-src` limited to `api.github.com`, no third-party scripts, no
+  frames outside YouTube/Vimeo) makes script injection useless even if one existed.
+- `robots.txt`, `noindex`, and a service worker that never caches the editor.
+
+**Things you should still do:** keep the token's expiry at 90 days or a year and revoke old
+tokens at <https://github.com/settings/tokens> whenever you replace one; never paste the
+token into a link, a message, or another site; and if a phone is lost, revoke the token — the
+encrypted blob on that device becomes worthless immediately.
+
+**If you ever want a real login page** (an email + password prompt *before* the editor loads),
+that needs a proxy in front of the site. Cloudflare Access does it free for up to 50 users,
+but it means moving DNS to Cloudflare — the passcode lock above achieves the same protection
+without handing the site to a third party.
 
 ### Limits worth knowing
 
