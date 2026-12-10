@@ -214,6 +214,11 @@ synthesised with WebAudio.
 - **Day and night**: a full cycle with a moving sun, glowing windows, street lamps and stars.
 - **Eight goals** with a live tracker, and an ending card with a finish code.
 
+If a browser refuses a WebGL context (hardware acceleration off, remote desktop, a locked-down
+webview), the game does not die: it falls back to a software renderer that draws the same scene
+graph into a 2D canvas with a z-buffer at reduced resolution. It looks flatter, but everything
+still plays. The pause menu labels it **SOFTWARE MODE**.
+
 Art is drawn in code — the only image files are `assets/game/junior-face.webp` and
 `assets/game/junior-poster.webp`, both cropped from promotional posters supplied by the channel.
 Voice lines use the device's own speech engine (`ne-NP` where installed); drop real clips into
