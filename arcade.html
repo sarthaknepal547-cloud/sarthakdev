@@ -285,6 +285,14 @@ h1 em{font-style:normal;color:var(--crimson)}
 /* ---------------------------------------------------------------- 0. errors */
 var errBox = document.getElementById("err");
 var booted = false;
+if (typeof THREE === "undefined") {
+  if (errBox) {
+    errBox.style.display = "block";
+    errBox.textContent = "The 3D engine file (assets/game/three.min.js) did not load.\n\n" +
+      "Check your connection, then reload. If you are offline, the page needs one online visit first.";
+  }
+  return;
+}
 function fail(e) {
   var msg = (e && (e.stack || e.message)) || String(e);
   if (!booted || !errBox) { try { console.error(e); } catch (_) {} return; }
@@ -828,31 +836,59 @@ function buildTextures() {
 
 /* ---------------------------------------------------------------- 7. renderer */
 var canvas = D.gl;
-var renderer;
-try {
-  renderer = new THREE.WebGLRenderer({
-    canvas: canvas, antialias: true, powerPreference: "high-performance", alpha: false
-  });
-} catch (e) {
-  var eb = document.getElementById("err");
-  if (eb) {
-    eb.style.display = "block";
-    eb.textContent = "This browser could not start WebGL, so the 3D world cannot open.\n\n" +
-      "Try Chrome or Safari, turn off any data-saver or battery-saver mode, then reload.";
+var RENDER_MODE = "webgl";
+
+/* Some browsers refuse a context for one set of attributes and happily give
+   one for another, so try the friendly options first and loosen up after. */
+function grabContext(cv) {
+  var kinds = ["webgl2", "webgl", "experimental-webgl"];
+  var tries = [
+    { antialias: true, alpha: false, powerPreference: "high-performance" },
+    { antialias: true, alpha: false },
+    { antialias: false, alpha: false },
+    { antialias: false, alpha: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: false, depth: true }
+  ];
+  for (var t = 0; t < tries.length; t++) {
+    for (var k = 0; k < kinds.length; k++) {
+      try {
+        var ctx = cv.getContext(kinds[k], tries[t]);
+        if (ctx) return { ctx: ctx, kind: kinds[k], opts: tries[t] };
+      } catch (e) { /* try the next combination */ }
+    }
   }
-  throw e;
+  return null;
 }
-renderer.outputEncoding = THREE.sRGBEncoding;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+function makeRenderer() {
+  var got = grabContext(canvas);
+  if (got) {
+    try {
+      var r = new THREE.WebGLRenderer({
+        canvas: canvas, context: got.ctx,
+        antialias: !!got.opts.antialias, alpha: false,
+        powerPreference: got.opts.powerPreference || "default"
+      });
+      r.outputEncoding = THREE.sRGBEncoding;
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1.02;
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = THREE.PCFSoftShadowMap;
+      RENDER_MODE = "webgl";
+      return r;
+    } catch (e) { /* fall through to software */ }
+  }
+  RENDER_MODE = "soft";
+  return makeSoftRenderer();
+}
+
+var renderer = makeRenderer();
 
 var scene = new THREE.Scene();
 var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1400);
 var QUALITY = { high: true, pixelRatio: Math.min(window.devicePixelRatio || 1, 2) };
 
 function applyQuality() {
+  if (RENDER_MODE !== "webgl") { resize(); return; }
   var pr = QUALITY.high ? Math.min(window.devicePixelRatio || 1, 2) : 1;
   QUALITY.pixelRatio = pr;
   renderer.setPixelRatio(pr);
@@ -1205,6 +1241,7 @@ function makeHuman(o) {
     g.add(bag);
   }
   g.scale.setScalar(sc);
+  g.userData.dynRoot = true;
   scene.add(g);
   return { g: g, head: head, armL: armL, armR: armR, legL: legL, legR: legR, torso: torso };
 }
@@ -1249,6 +1286,7 @@ function makeScooter(color) {
   var rf = mesh(rimGeo, MAT.metal, 0, 0.34, 0.82); rf.rotation.y = Math.PI / 2; g.add(rf);
   var rb = mesh(rimGeo, MAT.metal, 0, 0.34, -0.76); rb.rotation.y = Math.PI / 2; g.add(rb);
   g.userData.wheels = [wf, wb, rf, rb];
+  g.userData.dynRoot = true;
   return g;
 }
 
@@ -1270,6 +1308,7 @@ function makeCow() {
     g.add(l); legs.push(l);
   });
   g.userData.legs = legs;
+  g.userData.dynRoot = true;
   return g;
 }
 function makeDog() {
@@ -1292,6 +1331,7 @@ function makeDog() {
   });
   g.userData.legs = legs;
   g.userData.tail = tail;
+  g.userData.dynRoot = true;
   return g;
 }
 function makeChicken() {
@@ -1302,6 +1342,7 @@ function makeChicken() {
   g.add(mesh(new THREE.SphereGeometry(0.08, 8, 6), std({ color: 0xe4dcc8, roughness: 0.95 }), 0, 0.42, 0.16));
   g.add(mesh(new THREE.ConeGeometry(0.035, 0.1, 5), std({ color: 0xd8a13a }), 0, 0.42, 0.25));
   g.add(mesh(new THREE.ConeGeometry(0.04, 0.1, 4), std({ color: 0xc23a2a }), 0, 0.5, 0.15));
+  g.userData.dynRoot = true;
   return g;
 }
 
@@ -1432,9 +1473,11 @@ function buildTrees() {
   for (var x2 = -180; x2 < 170; x2 += rnd(14, 30)) {
     trees.push({ x: x2, z: rnd(-70, -34), s: rnd(0.9, 1.4), k: rint(1, 3) });
   }
-  // scattered
+  // scattered, but never on the road or the shopfronts
   for (var i = 0; i < 26; i++) {
-    trees.push({ x: rnd(-200, 200), z: rnd(-120, 40), s: rnd(0.8, 1.4), k: rint(1, 3) });
+    var sx = rnd(-200, 200), sz = rnd(-120, 40);
+    if (Math.abs(sz) < 20) sz = sz < 0 ? rnd(-44, -20) : rnd(20, 44);
+    trees.push({ x: sx, z: sz, s: rnd(0.8, 1.4), k: rint(1, 3) });
   }
 
   var trunkGeo = new THREE.CylinderGeometry(0.17, 0.26, 1, 6);
@@ -1478,7 +1521,7 @@ function buildTrees() {
   var bushes = instanced(bushGeo, MAT.leafB, 70, true);
   for (var b2 = 0; b2 < 70; b2++) {
     var bx = rnd(-190, 190), bz = rnd(-110, 58);
-    if (Math.abs(bz) < 9 && bx > -190 && bx < 160) bz = bz < 0 ? -12 : 12;
+    if (Math.abs(bz) < 20) bz = bz < 0 ? rnd(-40, -20) : rnd(20, 40);
     var sc = rnd(0.5, 1.1);
     tmpQ.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd(0, 6.284));
     tmpM.compose(new THREE.Vector3(bx, sc * 0.45, bz), tmpQ, new THREE.Vector3(sc, sc * 0.7, sc));
@@ -1767,6 +1810,7 @@ function buildTown() {
     hull.rotation.z = Math.PI / 2;
     hull.scale.set(1, 1, 0.55);
     boat.add(hull);
+    boat.userData.dynRoot = true;
     boat.position.set(rnd(-40, 90), 0.42, rnd(72, 120));
     boat.rotation.y = rnd(0, 6.284);
     scene.add(boat);
@@ -2503,6 +2547,7 @@ function particles(pos, n, color) {
   var mat = new THREE.MeshBasicMaterial({ color: color });
   for (var i = 0; i < n; i++) {
     var m = new THREE.Mesh(geo, mat);
+    m.userData.dynRoot = true;
     m.position.copy(pos);
     scene.add(m);
     PARTS.push({
@@ -2604,6 +2649,7 @@ function spawnCans() {
     var m = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.42, 12),
       std({ color: pick([0xd94f3a, 0x3f8ad9, 0xe0b83a, 0x4fa06a]), roughness: 0.4, metalness: 0.5 }));
     m.castShadow = true;
+    m.userData.dynRoot = true;
     m.position.set(6 - 3.5 + (i % 4) * 2.33, 1.42 + Math.floor(i / 4) * 0.46, -40);
     scene.add(m);
     CAN_TARGETS.push({ mesh: m, alive: true, x: m.position.x, z: -40, pop: 0 });
@@ -3478,6 +3524,7 @@ function buildGlider() {
   pilot.position.y = -2.9;
   g.add(pilot);
   g.position.set(-40, 62, 90);
+  g.userData.dynRoot = true;
   scene.add(g);
   glider = g;
 }
@@ -3539,6 +3586,11 @@ function startGame() {
   D.touch.style.display = isTouch ? "block" : "none";
   D.mapWrap.style.display = "block";
   if (!isTouch) requestLock();
+  if (RENDER_MODE !== "webgl") {
+    toast("Compatibility mode: your browser blocked 3D, so this runs on a software renderer.", 4200);
+    var qb0 = document.getElementById("qualityBtn");
+    if (qb0) qb0.textContent = "SOFTWARE MODE";
+  }
   setTimeout(function () { jrSay("idle", 200); }, 900);
   setTimeout(function () { toast("Walk with <b>WASD</b> · punch with <b>left click</b> · <b>E</b> to enter your house.", 4200); }, 1600);
   updateHUD();
@@ -3774,6 +3826,7 @@ if (/[?&]debug/.test(location.search)) {
     chore: chore, dance: startDance, danceKey: danceKey, quests: checkQuests,
     persist: persist, say: jrSay, money: money, subs: addSubs, hype: addHype,
     keys: KEYS, getCans: function () { return CAN_TARGETS; },
+    mode: function () { return RENDER_MODE; },
     danceState: function () { return dance; },
     tod: function () { return tod; }, setTod: function (h) { tod = h; },
     night: function () { return nightF; },
@@ -3784,6 +3837,356 @@ if (/[?&]debug/.test(location.search)) {
     step: function (n) { for (var i = 0; i < (n || 1); i++) { updatePlayer(0.016); updateNPCs(0.016); updateCamera(0.016); updateAmbient(0.016); } }
   };
 }
+
+
+/* ---------------------------------------------------------------- 36. software renderer
+   If the browser refuses a WebGL context this draws the same scene graph
+   into a 2D canvas with a z-buffer. Flat shaded, lower resolution, but the
+   whole game still plays. */
+var SOFT = null;
+var SOFT_STAT = null;
+var _mcache = {};
+
+function softMatColor(mat) {
+  if (!mat) return [200, 200, 200];
+  var key = mat.uuid;
+  if (_mcache[key]) return _mcache[key];
+  var c = [200, 200, 200];
+  var img = mat.map && mat.map.image;
+  if (img && img.getContext) {
+    try {
+      var t = document.createElement("canvas");
+      t.width = 1; t.height = 1;
+      var x = t.getContext("2d");
+      x.drawImage(img, 0, 0, 1, 1);
+      var d = x.getImageData(0, 0, 1, 1).data;
+      c = [d[0], d[1], d[2]];
+    } catch (e) {}
+  } else if (mat.color) {
+    c = [clamp(mat.color.r * 255, 0, 255), clamp(mat.color.g * 255, 0, 255), clamp(mat.color.b * 255, 0, 255)];
+  }
+  _mcache[key] = c;
+  return c;
+}
+
+var _sv = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+var _snormal = new THREE.Vector3(), _se1 = new THREE.Vector3(), _se2 = new THREE.Vector3();
+
+function makeSoftRenderer() {
+  var cv = canvas;
+  var ctx = cv.getContext("2d", { alpha: false });
+  if (!ctx && cv.parentNode) {
+    // a canvas that already handed out a GL context can never become 2D
+    var fresh = document.createElement("canvas");
+    fresh.id = "gl";
+    cv.parentNode.replaceChild(fresh, cv);
+    cv = fresh;
+    canvas = fresh;
+    D.gl = fresh;
+    ctx = cv.getContext("2d", { alpha: false });
+  }
+  if (!ctx) {
+    var eb = document.getElementById("err");
+    if (eb) {
+      eb.style.display = "block";
+      eb.textContent = "This browser can draw neither 3D nor 2D canvas graphics, so the game cannot open.\n\n" +
+        "Try a different browser (Chrome or Safari), then reload.";
+    }
+    throw new Error("no canvas context");
+  }
+  var W = 0, H = 0, buf = null, zbuf = null, img = null;
+  var api = {
+    domElement: cv,
+    shadowMap: { enabled: false, type: 0 },
+    info: { render: { calls: 0, triangles: 0 } },
+    outputEncoding: 0, toneMapping: 0, toneMappingExposure: 1,
+    setPixelRatio: function () {},
+    setClearColor: function () {},
+    setSize: function (w, h) {
+      var scale = Math.min(1, 560 / Math.max(1, w));
+      W = Math.max(200, Math.round(w * scale));
+      H = Math.max(130, Math.round(h * scale));
+      cv.width = W; cv.height = H;
+      cv.style.width = "100%"; cv.style.height = "100%";
+      img = ctx.createImageData(W, H);
+      buf = img.data;
+      zbuf = new Float32Array(W * H);
+      api.__size = { w: W, h: H };
+      SOFT = api;
+    },
+    render: function (scene, camera) {
+      if (!buf) return;
+      softRender(scene, camera, ctx, W, H, buf, zbuf, img, api);
+    }
+  };
+  return api;
+}
+
+/* ---- static geometry, baked once into flat arrays ---- */
+function softBuildStatic(scene) {
+  var pos = [], nor = [], col = [], cen = [];
+  var c = [200, 200, 200];
+
+  function tri(a, b, cc, color) {
+    _se1.subVectors(b, a); _se2.subVectors(cc, a); _snormal.crossVectors(_se1, _se2);
+    if (_snormal.lengthSq() < 1e-12) return;
+    _snormal.normalize();
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, cc.x, cc.y, cc.z);
+    nor.push(_snormal.x, _snormal.y, _snormal.z);
+    col.push(color[0], color[1], color[2]);
+    cen.push((a.x + b.x + cc.x) / 3, (a.y + b.y + cc.y) / 3, (a.z + b.z + cc.z) / 3);
+  }
+
+  function quad(cx, cz, w, d, y, color) {
+    var a = new THREE.Vector3(cx - w / 2, y, cz - d / 2);
+    var b = new THREE.Vector3(cx + w / 2, y, cz - d / 2);
+    var cc = new THREE.Vector3(cx + w / 2, y, cz + d / 2);
+    var dd = new THREE.Vector3(cx - w / 2, y, cz + d / 2);
+    tri(a, b, cc, color); tri(a, cc, dd, color);
+  }
+
+  function addMesh(mesh, world) {
+    var geo = mesh.geometry;
+    if (!geo || !geo.attributes || !geo.attributes.position) return;
+    var mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (!mat || mat.visible === false || mat.isShaderMaterial) return;
+    if (!mesh.visible) return;
+    var p = geo.attributes.position;
+    var idx = geo.index;
+    var n = idx ? idx.count / 3 : p.count / 3;
+    if (n > 700) return;
+    var color = softMatColor(mat);
+    for (var t = 0; t < n; t++) {
+      var ia = idx ? idx.getX(t * 3) : t * 3;
+      var ib = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      var ic = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      _sv[0].fromBufferAttribute(p, ia).applyMatrix4(world);
+      _sv[1].fromBufferAttribute(p, ib).applyMatrix4(world);
+      _sv[2].fromBufferAttribute(p, ic).applyMatrix4(world);
+      tri(_sv[0], _sv[1], _sv[2], color);
+    }
+  }
+
+  var m4 = new THREE.Matrix4();
+  function walk(o, dyn) {
+    var d = dyn || o.userData.dynRoot;
+    if (!d) {
+      if (o === WORLD.ground) { quad(0, 0, 1100, 1100, 0, softMatColor(MAT.grass)); }
+      else if (o === WORLD.water) { quad(0, WORLD.lakeZ + 262, 900, 520, 0.28, softMatColor(MAT.water)); }
+      else if (o.isInstancedMesh) {
+        var cap = Math.min(o.count, 400);
+        for (var i = 0; i < cap; i++) {
+          o.getMatrixAt(i, m4);
+          addMesh(o, new THREE.Matrix4().multiplyMatrices(o.matrixWorld, m4));
+        }
+      } else if (o.isMesh) {
+        addMesh(o, o.matrixWorld);
+      }
+    }
+    for (var k = 0; k < o.children.length; k++) walk(o.children[k], d);
+  }
+  scene.updateMatrixWorld(true);
+  walk(scene, false);
+
+  SOFT_STAT = {
+    n: pos.length / 9,
+    pos: new Float32Array(pos),
+    nor: new Float32Array(nor),
+    col: new Uint8Array(col),
+    cen: new Float32Array(cen)
+  };
+  pos = nor = col = cen = null;
+}
+
+/* ---- the frame ---- */
+var _vp = new THREE.Matrix4();
+var _sp = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+var _sd = [0, 0, 0, 0, 0, 0];
+var _sx = [0, 0, 0], _sy = [0, 0, 0], _sz = [0, 0, 0];
+var _skyLast = "";
+
+function softRender(scene, camera, ctx, W, H, buf, zbuf, img, api) {
+  if (!SOFT_STAT) softBuildStatic(scene);
+  scene.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+  _vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+
+  // --- sky
+  var top = skyUniforms.top.value, bot = skyUniforms.bottom.value;
+  var tr = clamp(top.r * 255, 0, 255) | 0, tg = clamp(top.g * 255, 0, 255) | 0, tb = clamp(top.b * 255, 0, 255) | 0;
+  var br = clamp(bot.r * 255, 0, 255) | 0, bg = clamp(bot.g * 255, 0, 255) | 0, bb = clamp(bot.b * 255, 0, 255) | 0;
+  var skyKey = tr + "," + tg + "," + tb + "," + br + "," + bg + "," + bb;
+  if (skyKey !== _skyLast) {
+    _skyLast = skyKey;
+    for (var y = 0; y < H; y++) {
+      var t = Math.pow(y / H, 0.8);
+      var r0 = (tr + (br - tr) * t) | 0, g0 = (tg + (bg - tg) * t) | 0, b0 = (tb + (bb - tb) * t) | 0;
+      for (var x = 0; x < W; x++) {
+        var i4 = (y * W + x) * 4;
+        buf[i4] = r0; buf[i4 + 1] = g0; buf[i4 + 2] = b0; buf[i4 + 3] = 255;
+      }
+    }
+  } else {
+    for (var p0 = 0; p0 < W * H; p0++) { var q = p0 * 4; buf[q + 3] = 255; }
+  }
+  zbuf.fill(Infinity);
+
+  var fog = scene.fog ? scene.fog.color : { r: 0.7, g: 0.8, b: 0.9 };
+  var fogR = clamp(fog.r * 255, 0, 255), fogG = clamp(fog.g * 255, 0, 255), fogB = clamp(fog.b * 255, 0, 255);
+  var fogNear = scene.fog ? scene.fog.near : 60, fogFar = scene.fog ? scene.fog.far : 400;
+  var sunV = skyUniforms.sunDir.value;
+  var camPos = camera.position;
+  var e = _vp.elements;
+  var drawn = 0;
+
+  function raster(aI, bI, cI, cr, cg, cb, lam) {
+    var ax = _sx[0], ay = _sy[0], az = _sz[0];
+    var bx = _sx[1], by = _sy[1], bz = _sz[1];
+    var cx2 = _sx[2], cy2 = _sy[2], cz2 = _sz[2];
+    var minX = Math.max(0, Math.floor(Math.min(ax, bx, cx2)));
+    var maxX = Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx2)));
+    var minY = Math.max(0, Math.floor(Math.min(ay, by, cy2)));
+    var maxY = Math.min(H - 1, Math.ceil(Math.max(ay, by, cy2)));
+    if (minX > maxX || minY > maxY) return;
+    var d0 = (bx - ax) * (cy2 - ay) - (cx2 - ax) * (by - ay);
+    if (d0 > -1e-7 && d0 < 1e-7) return;
+    var inv = 1 / d0;
+    var rr = cr * lam, gg = cg * lam, bb2 = cb * lam;
+    var fAmt = (1 - clamp(((az + bz + cz2) / 3 - fogNear) / (fogFar - fogNear), 0, 1));
+    var R = rr * fAmt + fogR * (1 - fAmt);
+    var G = gg * fAmt + fogG * (1 - fAmt);
+    var B = bb2 * fAmt + fogB * (1 - fAmt);
+    for (var py = minY; py <= maxY; py++) {
+      var fy = py + 0.5;
+      for (var px = minX; px <= maxX; px++) {
+        var fx = px + 0.5;
+        var w0 = ((bx - fx) * (cy2 - fy) - (cx2 - fx) * (by - fy)) * inv;
+        if (w0 < -0.0016) continue;
+        var w1 = ((cx2 - fx) * (ay - fy) - (ax - fx) * (cy2 - fy)) * inv;
+        if (w1 < -0.0016) continue;
+        var w2 = 1 - w0 - w1;
+        if (w2 < -0.0016) continue;
+        var z = w0 * az + w1 * bz + w2 * cz2;
+        var id = py * W + px;
+        if (z >= zbuf[id]) continue;
+        zbuf[id] = z;
+        var o4 = id * 4;
+        buf[o4] = R; buf[o4 + 1] = G; buf[o4 + 2] = B;
+      }
+    }
+    drawn++;
+  }
+
+  function projectTri(a, b, c, cr, cg, cb, lam) {
+    var ok = true;
+    for (var k = 0; k < 3; k++) {
+      var v = _sp[k];
+      var cw = e[3] * v.x + e[7] * v.y + e[11] * v.z + e[15];
+      if (cw < 0.06) { ok = false; break; }
+      var nx = (e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12]) / cw;
+      var ny = (e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]) / cw;
+      var nz = (e[2] * v.x + e[6] * v.y + e[10] * v.z + e[14]) / cw;
+      _sx[k] = (nx * 0.5 + 0.5) * W;
+      _sy[k] = (-ny * 0.5 + 0.5) * H;
+      _sz[k] = nz;
+    }
+    if (!ok) return;
+    raster(0, 1, 2, cr, cg, cb, lam);
+  }
+
+  // --- static pass
+  var S = SOFT_STAT, R2 = 130 * 130;
+  var sp = S.pos, sn = S.nor, sc = S.col, scn = S.cen;
+  for (var t2 = 0; t2 < S.n; t2++) {
+    var c3 = t2 * 3;
+    var dx = scn[c3] - camPos.x, dz = scn[c3 + 2] - camPos.z;
+    var dd = dx * dx + dz * dz;
+    if (dd > R2) continue;
+    var vx = camPos.x - scn[c3], vy = camPos.y - scn[c3 + 1], vz = camPos.z - scn[c3 + 2];
+    if (sn[c3] * vx + sn[c3 + 1] * vy + sn[c3 + 2] * vz <= 0) continue;
+    var lam0 = 0.5 + 0.5 * Math.max(0, sn[c3] * sunV.x + sn[c3 + 1] * sunV.y + sn[c3 + 2] * sunV.z);
+    var p3 = t2 * 9;
+    _sp[0].set(sp[p3], sp[p3 + 1], sp[p3 + 2]);
+    _sp[1].set(sp[p3 + 3], sp[p3 + 4], sp[p3 + 5]);
+    _sp[2].set(sp[p3 + 6], sp[p3 + 7], sp[p3 + 8]);
+    projectTri(0, 1, 2, sc[c3], sc[c3 + 1], sc[c3 + 2], lam0);
+  }
+
+  // --- dynamic pass (player, people, animals, vehicles, props)
+  var m4d = new THREE.Matrix4();
+  function drawMeshDyn(mesh) {
+    var geo = mesh.geometry;
+    if (!geo || !geo.attributes || !geo.attributes.position || !mesh.visible) return;
+    var mat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+    if (!mat || mat.visible === false || mat.isShaderMaterial) return;
+    var world = mesh.matrixWorld;
+    var wp = world.elements;
+    var cxw = wp[12], cyw = wp[13], czw = wp[14];
+    var dxw = cxw - camPos.x, dzw = czw - camPos.z;
+    if (dxw * dxw + dzw * dzw > 90 * 90) return;
+    var p = geo.attributes.position, idx = geo.index;
+    var n = idx ? idx.count / 3 : p.count / 3;
+    if (n > 700) return;
+    var color = softMatColor(mat);
+    for (var t = 0; t < n; t++) {
+      var ia = idx ? idx.getX(t * 3) : t * 3;
+      var ib = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+      var ic = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+      _sp[0].fromBufferAttribute(p, ia).applyMatrix4(world);
+      _sp[1].fromBufferAttribute(p, ib).applyMatrix4(world);
+      _sp[2].fromBufferAttribute(p, ic).applyMatrix4(world);
+      _se1.subVectors(_sp[1], _sp[0]);
+      _se2.subVectors(_sp[2], _sp[0]);
+      _snormal.crossVectors(_se1, _se2);
+      if (_snormal.lengthSq() < 1e-12) continue;
+      _snormal.normalize();
+      if (_snormal.x * (camPos.x - _sp[0].x) + _snormal.y * (camPos.y - _sp[0].y) + _snormal.z * (camPos.z - _sp[0].z) <= 0) continue;
+      var lam1 = 0.5 + 0.5 * Math.max(0, _snormal.dot(sunV));
+      projectTri(0, 1, 2, color[0], color[1], color[2], lam1);
+    }
+  }
+  function walkDyn(o) {
+    if (o.isMesh) drawMeshDyn(o);
+    for (var i = 0; i < o.children.length; i++) walkDyn(o.children[i]);
+  }
+  var roots = [];
+  if (player.rig) roots.push(player.rig.g);
+  for (var i2 = 0; i2 < NPCS.length; i2++) roots.push(NPCS[i2].rig.g);
+  for (var i3 = 0; i3 < GANG.length; i3++) roots.push(GANG[i3].rig.g);
+  for (var i4 = 0; i4 < ANIMALS.length; i4++) roots.push(ANIMALS[i4].g);
+  if (BIKE.mesh) roots.push(BIKE.mesh);
+  for (var i5 = 0; i5 < TRAFFIC.length; i5++) roots.push(TRAFFIC[i5].mesh);
+  for (var i6 = 0; i6 < CAN_TARGETS.length; i6++) if (CAN_TARGETS[i6].mesh) roots.push(CAN_TARGETS[i6].mesh);
+  for (var i7 = 0; i7 < PARTS.length; i7++) roots.push(PARTS[i7].m);
+  if (glider) roots.push(glider);
+  for (var i8 = 0; i8 < roots.length; i8++) walkDyn(roots[i8]);
+
+  if (TRACERS.length) {
+    ctx.strokeStyle = "rgba(255,224,138,.9)";
+    ctx.lineWidth = 2;
+    for (var i9 = 0; i9 < TRACERS.length; i9++) {
+      var pts = TRACERS[i9].line.geometry.attributes.position;
+      // simple two-point line, projected
+      _sp[0].fromBufferAttribute(pts, 0);
+      _sp[1].fromBufferAttribute(pts, 1);
+      var ok2 = true, cx1 = 0, cy1 = 0, cx3 = 0, cy3 = 0;
+      for (var k2 = 0; k2 < 2; k2++) {
+        var v2 = _sp[k2];
+        var cw2 = e[3] * v2.x + e[7] * v2.y + e[11] * v2.z + e[15];
+        if (cw2 < 0.06) { ok2 = false; break; }
+        var sx2 = ((e[0] * v2.x + e[4] * v2.y + e[8] * v2.z + e[12]) / cw2 * 0.5 + 0.5) * W;
+        var sy2 = (-(e[1] * v2.x + e[5] * v2.y + e[9] * v2.z + e[13]) / cw2 * 0.5 + 0.5) * H;
+        if (k2 === 0) { cx1 = sx2; cy1 = sy2; } else { cx3 = sx2; cy3 = sy2; }
+      }
+      if (ok2) { ctx.beginPath(); ctx.moveTo(cx1, cy1); ctx.lineTo(cx3, cy3); ctx.stroke(); }
+    }
+  }
+
+  ctx.putImageData(img, 0, 0);
+  api.info.render.triangles = drawn;
+}
+
+/* ---------------------------------------------------------------- 37. costs */
 
 boot();
 })();
