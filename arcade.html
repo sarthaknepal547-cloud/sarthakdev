@@ -273,6 +273,8 @@ h1 em{font-style:normal;color:var(--crimson)}
 
 <div id="rotate" class="glass"><div>↻</div>turn your phone sideways</div>
 <div id="err"></div>
+
+<script src="assets/game/three.min.js"></script>
 <script>
 /* =====================================================================
    MR JUNIOR — LAKESIDE LIFE 3D
@@ -3874,7 +3876,8 @@ var _snormal = new THREE.Vector3(), _se1 = new THREE.Vector3(), _se2 = new THREE
 
 function makeSoftRenderer() {
   var cv = canvas;
-  var ctx = cv.getContext("2d", { alpha: false });
+  var ctx = null;
+  try { ctx = cv.getContext("2d", { alpha: false }); } catch (e) { ctx = null; }
   if (!ctx && cv.parentNode) {
     // a canvas that already handed out a GL context can never become 2D
     var fresh = document.createElement("canvas");
@@ -3883,7 +3886,7 @@ function makeSoftRenderer() {
     cv = fresh;
     canvas = fresh;
     D.gl = fresh;
-    ctx = cv.getContext("2d", { alpha: false });
+    try { ctx = cv.getContext("2d", { alpha: false }); } catch (e) { ctx = null; }
   }
   if (!ctx) {
     var eb = document.getElementById("err");
