@@ -513,7 +513,7 @@ var A = (function () {
 var VOICE = (function () {
   var supported = "speechSynthesis" in window;
   var voice = null, on = true, ready = false, lastAt = 0;
-  var clips = {}, clipNames = ["masu", "rago", "momo", "wow", "bye", "chore", "dance", "gun"];
+  var clips = {}, clipNames = ["masu", "punch", "eat", "chore", "bike", "gun", "dance", "money", "done"];
 
   function scoreVoice(v) {
     var lang = String(v.lang || "").toLowerCase().replace("_", "-");
@@ -559,6 +559,28 @@ var VOICE = (function () {
     });
   }
   setTimeout(loadClips, 1200);
+  /* phones only allow audio that was started by a tap — arm every clip on the first one */
+  function unlock() {
+    Object.keys(clips).forEach(function (k) {
+      var a = clips[k];
+      try {
+        a.muted = true;
+        var pr = a.play();
+        var done = function () {
+          try { a.pause(); a.currentTime = 0; } catch (e) {}
+          a.muted = false;
+        };
+        if (pr && pr.then) pr.then(done).catch(function () { a.muted = false; });
+        else { done(); a.muted = false; }
+      } catch (e) {}
+    });
+  }
+  try {
+    window.addEventListener("pointerdown", function once() {
+      window.removeEventListener("pointerdown", once);
+      setTimeout(unlock, 400);
+    }, true);
+  } catch (e) {}
 
   function speak(text, opts) {
     opts = opts || {};
@@ -601,7 +623,7 @@ var VOICE = (function () {
     if (!voice) voice = pickVoice();
     return !!(voice && /^(ne|hi)([-_]|$)/i.test(voice.lang));
   }
-  return { speak: speak, clip: clip, hasClip: function (n) { return !!clips[n]; }, hasNe: hasNe,
+  return { speak: speak, clip: clip, unlock: unlock, hasClip: function (n) { return !!clips[n]; }, hasNe: hasNe,
            toggle: function () { on = !on; if (!on && supported) { try { window.speechSynthesis.cancel(); } catch (e) {} } return on; },
            isOn: function () { return on; }, supported: supported };
 })();
@@ -646,8 +668,10 @@ var JR_LINES = {
 };
 function jrSay(kind, gap) {
   var arr = JR_LINES[kind] || JR_LINES.idle;
-  var line = pick(arr);
-  if (VOICE.clip(kind)) { showSpeech(line[0], "MR JUNIOR"); VOICE.clip(kind); return; }
+  // a recorded line is always the *first* line of the set, so text and audio never disagree
+  var haveClip = VOICE.hasClip(kind) && (arr.length === 1 || Math.random() < 0.62);
+  var line = haveClip ? arr[0] : pick(arr);
+  if (haveClip) { showSpeech(line[0], "MR JUNIOR"); VOICE.clip(kind); return; }
   VOICE.speak(VOICE.hasNe() ? line[0] : line[1], { gap: gap || 1400, who: "MR JUNIOR" });
 }
 
