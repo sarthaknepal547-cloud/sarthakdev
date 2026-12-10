@@ -157,6 +157,8 @@ h1 em{font-style:normal;color:var(--crimson)}
 #dance .foot{font-size:10.5px;color:var(--dim);letter-spacing:.1em;margin-top:2px}
 
 /* ---------- rotate hint ---------- */
+#vignette{position:fixed;inset:0;pointer-events:none;z-index:9;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,0) 45%,rgba(6,8,14,.30) 78%,rgba(4,6,10,.55) 100%)}
 #fade{position:fixed;inset:0;background:#0a0d14;opacity:0;pointer-events:none;z-index:41;
   transition:opacity .26s ease}
 #rotate{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:44;padding:16px 20px;
@@ -192,6 +194,7 @@ h1 em{font-style:normal;color:var(--crimson)}
   </div>
 </div>
 
+<div id="vignette"></div>
 <div id="fade"></div>
 <div id="cross"></div>
 <div id="toast" class="glass"></div>
@@ -232,7 +235,7 @@ h1 em{font-style:normal;color:var(--crimson)}
   <div class="sub">Pokhara · Lakeside</div>
   <h1>MR <em>JUNIOR</em></h1>
   <div class="sub" style="color:#c6d0e2;letter-spacing:.18em">LAKESIDE LIFE</div>
-  <div class="blurb">A fan-made open world of the Nepali streamer Mr Junior. Walk his street, ride the scooter, bicycle, car or the little aeroplane, punch a few people, cook momos at home, shoot the range, dance at the club and take the stage.</div>
+  <div class="blurb">A fan-made open world of the Nepali streamer Mr Junior. Walk his street, ride the scooter, bicycle, car or the little aeroplane, then head up the hill to the old village — slate roofs, terraced fields, a pagoda, cows, goats, hens and a horse.</div>
   <button class="btn" id="playBtn">TAP TO PLAY</button>
   <div class="keys">
     <div><b>W A S D</b> move</div>
@@ -901,6 +904,66 @@ function texFlag() {
   x.strokeStyle = "rgba(0,0,0,.25)"; x.lineWidth = 2; x.strokeRect(1, 1, 62, 46);
   return toTex(c, 1, 1);
 }
+var AO_TEX = null;
+function texShadowBlob() {
+  var s = 128, c = cvs(s), x = c.getContext("2d");
+  var g = x.createRadialGradient(s / 2, s / 2, 2, s / 2, s / 2, s / 2);
+  g.addColorStop(0, "rgba(0,0,0,0.42)");
+  g.addColorStop(0.55, "rgba(0,0,0,0.20)");
+  g.addColorStop(1, "rgba(0,0,0,0)");
+  x.fillStyle = g;
+  x.fillRect(0, 0, s, s);
+  return new THREE.CanvasTexture(c);
+}
+/* a soft dark patch on the ground — cheap fake ambient occlusion, huge readability win */
+var AO_MAT = null;
+function groundShadow(x, z, r, strength) {
+  if (!AO_TEX) AO_TEX = texShadowBlob();
+  if (!AO_MAT) AO_MAT = new THREE.MeshBasicMaterial({
+    map: AO_TEX, transparent: true, depthWrite: false, opacity: 0.9
+  });
+  var m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), AO_MAT);
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.055, z);
+  m.renderOrder = 2;
+  scene.add(m);
+  return m;
+}
+
+function texCloud() {
+  var s = 256, c = cvs(s), x = c.getContext("2d");
+  x.clearRect(0, 0, s, s);
+  for (var i = 0; i < 26; i++) {
+    var cx = s / 2 + rnd(-70, 70), cy = s / 2 + rnd(-34, 34), r = rnd(26, 62);
+    var g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, "rgba(255,255,255,0.5)");
+    g.addColorStop(1, "rgba(255,255,255,0)");
+    x.fillStyle = g;
+    x.beginPath(); x.arc(cx, cy, r, 0, 6.284); x.fill();
+  }
+  var t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding;
+  return t;
+}
+var CLOUDS = [];
+function buildClouds() {
+  var tex = texCloud();
+  for (var i = 0; i < 14; i++) {
+    var mat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, depthWrite: false, opacity: rnd(0.35, 0.62),
+      fog: false, color: 0xffffff
+    });
+    var m = new THREE.Mesh(new THREE.PlaneGeometry(rnd(90, 170), rnd(45, 85)), mat);
+    var a = rnd(0, 6.284), r = rnd(180, 460);
+    m.position.set(Math.cos(a) * r, rnd(95, 160), Math.sin(a) * r + 40);
+    m.rotation.x = -Math.PI / 2;
+    m.rotation.z = rnd(0, 6.284);
+    m.renderOrder = 1;
+    scene.add(m);
+    CLOUDS.push(m);
+  }
+}
+
 function texSkyGrad() {
   var c = cvs(8, 128), x = c.getContext("2d");
   var g = x.createLinearGradient(0, 0, 0, 128);
@@ -997,7 +1060,7 @@ function applyQuality() {
   renderer.shadowMap.enabled = QUALITY.high;
   if (sun) {
     sun.castShadow = QUALITY.high;
-    var ms = isTouch ? 1024 : 1536;
+    var ms = isTouch ? 1024 : 2048;
     sun.shadow.mapSize.set(QUALITY.high ? ms : 1024, QUALITY.high ? ms : 1024);
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
   }
@@ -1175,7 +1238,7 @@ function gableRoof(w, d, h, mat, wallMat) {
 }
 
 var HOUSE_DOOR = null;
-var PARK = null, CLUB = null, AIRSTRIP = null;
+var PARK = null, CLUB = null, AIRSTRIP = null, VILLAGE = null;
 var AIRSTRIP_Z = -72;
 function house(o) {
   var g = new THREE.Group();
@@ -1259,6 +1322,7 @@ function house(o) {
     g.add(mesh(new THREE.BoxGeometry(w * 0.96, 0.07, 0.07), MAT.darkMetal, 0, h * 0.52 + 0.95, d / 2 + 1.4));
   }
   scene.add(g);
+  groundShadow(o.x, o.z, Math.max(w, d) * 0.66, 0.8);
   return g;
 }
 
@@ -1529,6 +1593,40 @@ function makeDog() {
   g.userData.dynRoot = true;
   return g;
 }
+function makeHorse() {
+  var g = new THREE.Group();
+  var coat = std({ color: pick([0x6b4526, 0x8a5a30, 0x2b2119]), roughness: 0.92 });
+  var mane = std({ color: 0x201812, roughness: 1 });
+  g.add(mesh(new THREE.BoxGeometry(0.62, 0.78, 1.9), coat, 0, 1.12, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.34, 0.5, 0.72), coat, 0, 1.45, 0.98)).rotation.x = -0.35;
+  g.add(mesh(new THREE.BoxGeometry(0.28, 0.42, 0.34), mane, 0, 1.62, 0.62));
+  var legs = [];
+  [[0.24, 0.66], [-0.24, 0.66], [0.24, -0.66], [-0.24, -0.66]].forEach(function (p) {
+    var l = mesh(new THREE.BoxGeometry(0.16, 0.86, 0.16), coat, p[0], 0.43, p[1]);
+    g.add(l); legs.push(l);
+  });
+  g.add(mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), mane, 0, 1.3, -0.95));
+  g.userData.legs = legs;
+  g.userData.dynRoot = true;
+  return g;
+}
+function makeGoat() {
+  var g = new THREE.Group();
+  var fur = std({ color: pick([0xd8d2c4, 0x6a5a4a, 0x8a7a68]), roughness: 1 });
+  g.add(mesh(new THREE.BoxGeometry(0.34, 0.36, 0.7), fur, 0, 0.52, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.22, 0.24, 0.26), fur, 0, 0.66, 0.42));
+  g.add(mesh(new THREE.ConeGeometry(0.04, 0.16, 5), std({ color: 0x4a4239 }), 0.08, 0.82, 0.44));
+  g.add(mesh(new THREE.ConeGeometry(0.04, 0.16, 5), std({ color: 0x4a4239 }), -0.08, 0.82, 0.44));
+  var legs = [];
+  [[0.13, 0.25], [-0.13, 0.25], [0.13, -0.25], [-0.13, -0.25]].forEach(function (p) {
+    var l = mesh(new THREE.BoxGeometry(0.08, 0.36, 0.08), fur, p[0], 0.18, p[1]);
+    g.add(l); legs.push(l);
+  });
+  g.userData.legs = legs;
+  g.userData.dynRoot = true;
+  return g;
+}
+
 function makeChicken() {
   var g = new THREE.Group();
   var body = mesh(new THREE.SphereGeometry(0.16, 8, 6), std({ color: 0xe4dcc8, roughness: 0.95 }), 0, 0.28, 0);
@@ -2322,6 +2420,7 @@ function buildTemple(x, z) {
     g.add(cloth);
   }
   scene.add(g);
+  groundShadow(x, z, 8.5, 0.75);
   addCollider(x, z, 12, 12, "temple");
   addCollider(x, z - 3.0, 6, 1.2, "temple");
 
@@ -2483,6 +2582,155 @@ function buildPark(cx, cz) {
 }
 
 /* ---- the club on the east end of the strip ---- */
+var VMAT = {};
+function vmat(key, color, rough, metal) {
+  if (!VMAT[key]) VMAT[key] = std({ color: color, roughness: rough === undefined ? 0.9 : rough, metalness: metal || 0 });
+  return VMAT[key];
+}
+
+/* ---- a traditional Nepali house: mud walls, slate roof, carved windows ---- */
+function nepaliHouse(x, z, o) {
+  o = o || {};
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = o.ry || 0;
+  var w = o.w || rnd(5.6, 7.4), d = o.d || rnd(4.6, 6.2), h = o.h || rnd(2.8, 3.4);
+
+  var wallChoices = [MAT.wall, MAT.wallPink, MAT.brick];
+  var wallMat = o.wall || pick(wallChoices);
+
+  // stone footing
+  g.add(mesh(new THREE.BoxGeometry(w + 0.5, 0.42, d + 0.5), MAT.stone, 0, 0.21, 0));
+  // mud walls
+  g.add(mesh(new THREE.BoxGeometry(w, h, d), wallMat, 0, h / 2 + 0.4, 0));
+  // timber band
+  g.add(mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), MAT.wood, 0, h + 0.36, 0));
+
+  // slate roof — a low four sided pyramid, the classic look
+  var roofMat = o.roofMat || pick([vmat('slate1', 0x4b5058, 0.95), vmat('slate2', 0x565b62, 0.95), vmat('slate3', 0x40454c, 0.95)]);
+  var roof = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.78, 1.5, 4), roofMat);
+  roof.rotation.y = Math.PI / 4;
+  roof.scale.set(w / Math.max(w, d) * 1.0, 1, d / Math.max(w, d) * 1.0);
+  roof.position.y = h + 0.4 + 0.72;
+  roof.castShadow = true; roof.receiveShadow = true;
+  g.add(roof);
+  // eaves
+  g.add(mesh(new THREE.BoxGeometry(w + 0.9, 0.12, d + 0.9), MAT.wood, 0, h + 0.4, 0));
+
+  // door
+  g.add(mesh(new THREE.BoxGeometry(1.0, 1.95, 0.12), MAT.wood, 0, 1.4, d / 2 + 0.07));
+  g.add(mesh(new THREE.BoxGeometry(1.2, 2.15, 0.08), vmat('doorwood', 0x5a3f2a, 0.9), 0, 1.45, d / 2 + 0.04));
+
+  // carved window with a wooden lattice
+  var wy = h * 0.62 + 0.4;
+  [[-w * 0.28, 1], [w * 0.28, 1]].forEach(function (p) {
+    g.add(mesh(new THREE.BoxGeometry(1.05, 1.0, 0.1), MAT.wood, p[0], wy, d / 2 + 0.06));
+    g.add(mesh(new THREE.BoxGeometry(0.85, 0.8, 0.06), vmat('winDark', 0x1d1f22, 0.7), p[0], wy, d / 2 + 0.1));
+    for (var k = -1; k <= 1; k++) {
+      g.add(mesh(new THREE.BoxGeometry(0.05, 0.8, 0.03), MAT.wood, p[0] + k * 0.26, wy, d / 2 + 0.13));
+    }
+  });
+
+  // wooden balcony under the eaves
+  if (o.balcony !== false) {
+    g.add(mesh(new THREE.BoxGeometry(w * 0.86, 0.1, 1.0), MAT.wood, 0, h * 0.55 + 0.4, d / 2 + 0.55));
+    g.add(mesh(new THREE.BoxGeometry(w * 0.86, 0.07, 0.07), MAT.wood, 0, h * 0.55 + 1.28, d / 2 + 1.02));
+    for (var b = 0; b < 5; b++) {
+      g.add(mesh(new THREE.BoxGeometry(0.06, 0.8, 0.06), MAT.wood,
+        -w * 0.4 + b * (w * 0.8 / 4), h * 0.55 + 0.86, d / 2 + 1.02));
+    }
+  }
+  // chimney smoke stack
+  g.add(mesh(new THREE.BoxGeometry(0.4, 0.9, 0.4), MAT.brick, w * 0.3, h + 1.1, -d * 0.2));
+
+  scene.add(g);
+  addCollider(x, z, w, d, "village");
+  groundShadow(x, z, Math.max(w, d) * 0.62, 0.75);
+  return g;
+}
+
+/* ---- the old village up the hill ---- */
+function buildVillage(cx, cz) {
+  // terraced fields stepping up the slope
+  var steps = 4;
+  for (var i = 0; i < steps; i++) {
+    var zz = cz - 10 - i * 7.5;
+    var hh = 0.5 + i * 0.55;
+    var tw = 46 - i * 4;
+    var terr = mesh(new THREE.BoxGeometry(tw, hh, 8),
+      pick([vmat('terr1', 0x4e6b33, 1), vmat('terr2', 0x5a7a3a, 1), vmat('terr3', 0x6a7a3a, 1)]), cx, hh / 2, zz);
+    scene.add(terr);
+    scene.add(mesh(new THREE.BoxGeometry(tw + 0.6, 0.34, 0.9), MAT.stone, cx, hh - 0.1, zz + 4.2));
+    // little crop rows
+    for (var r = 0; r < 6; r++) {
+      scene.add(mesh(new THREE.BoxGeometry(tw * 0.9, 0.14, 0.5),
+        vmat('crop', 0x7a8a3a, 1), cx, hh + 0.08, zz - 2.6 + r * 1.1));
+    }
+  }
+
+  // the houses, in two rows facing a lane
+  var houses = [
+    { x: cx - 14, z: cz - 2, ry: 0.1 },
+    { x: cx - 5, z: cz - 3.6, ry: -0.06 },
+    { x: cx + 5, z: cz - 2.4, ry: 0.05 },
+    { x: cx + 14, z: cz - 3.8, ry: -0.12 },
+    { x: cx - 11, z: cz + 9, ry: Math.PI },
+    { x: cx + 1, z: cz + 10, ry: Math.PI },
+    { x: cx + 12, z: cz + 8.6, ry: Math.PI + 0.08 }
+  ];
+  houses.forEach(function (hh, i) {
+    if (i === 3) return;                       // leave a gap for the temple
+    nepaliHouse(hh.x, hh.z, { ry: hh.ry, balcony: i % 2 === 0 });
+  });
+
+  // village pagoda temple — taller than the town one
+  var tg = buildTemple(cx + 14, cz - 1);
+  if (tg) { tg.scale.setScalar(1.15); }
+
+  // the cattle shed (goth)
+  var shed = new THREE.Group();
+  shed.position.set(cx - 19, 0, cz + 12);
+  [[-2.2, -1.6], [2.2, -1.6], [-2.2, 1.6], [2.2, 1.6]].forEach(function (pp) {
+    shed.add(mesh(new THREE.CylinderGeometry(0.1, 0.12, 2.4, 6), MAT.wood, pp[0], 1.2, pp[1]));
+  });
+  shed.add(mesh(new THREE.BoxGeometry(5.6, 0.16, 4.2), MAT.roofRust, 0, 2.5, 0));
+  shed.add(mesh(new THREE.BoxGeometry(5.0, 0.12, 3.6), MAT.wood, 0, 2.4, 0));
+  shed.add(mesh(new THREE.BoxGeometry(4.6, 0.9, 0.16), MAT.wood, 0, 0.45, -1.9));
+  scene.add(shed);
+  addCollider(cx - 19, cz + 12, 5.6, 4.2, "shed");
+  groundShadow(cx - 19, cz + 12, 4.2, 0.6);
+
+  // haystacks
+  [[cx - 24, cz + 6], [cx - 22.5, cz + 8.5], [cx + 20, cz + 12]].forEach(function (hp) {
+    scene.add(mesh(new THREE.CylinderGeometry(1.25, 1.45, 1.1, 12), vmat('hay', 0xc9a86a, 1), hp[0], 0.55, hp[1]));
+    scene.add(mesh(new THREE.ConeGeometry(1.5, 1.7, 12), vmat('hay2', 0xd8ba7c, 1), hp[0], 1.9, hp[1]));
+    addCollider(hp[0], hp[1], 2.6, 2.6, "hay");
+    groundShadow(hp[0], hp[1], 2.0, 0.5);
+  });
+
+  // the village well
+  var well = new THREE.Group();
+  well.position.set(cx - 1, 0, cz + 12.5);
+  well.add(mesh(new THREE.CylinderGeometry(1.3, 1.4, 0.9, 16), MAT.stone, 0, 0.45, 0));
+  well.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.1, 16), vmat('wellwater', 0x2b4a5a, 0.2, 0.4), 0, 0.85, 0));
+  well.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6), MAT.wood, -1.1, 1.1, 0));
+  well.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.2, 6), MAT.wood, 1.1, 1.1, 0));
+  well.add(mesh(new THREE.BoxGeometry(2.6, 0.14, 0.14), MAT.wood, 0, 2.2, 0));
+  well.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 6), MAT.wood, 0, 1.9, 0));
+  well.add(mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.26, 8), vmat('bucket', 0x6a5236, 0.9), 0, 1.35, 0));
+  scene.add(well);
+  addCollider(cx - 1, cz + 12.5, 2.8, 2.8, "well");
+  groundShadow(cx - 1, cz + 12.5, 1.8, 0.6);
+
+  // a chautari under a big peepal
+  scene.add(mesh(new THREE.CylinderGeometry(2.3, 2.5, 0.45, 16), MAT.stone, cx + 8, 0.22, cz + 14));
+  makeTree(cx + 8, cz + 14, 2.4, 1);
+  groundShadow(cx + 8, cz + 14, 3.4, 0.55);
+
+  VILLAGE = { x: cx, z: cz };
+  return true;
+}
+
 /* ---- a grass strip behind town, long enough to get airborne ---- */
 function buildAirstrip() {
   var g = new THREE.Group();
@@ -2544,6 +2792,7 @@ function buildClub(cx, cz) {
     new THREE.MeshBasicMaterial({ color: 0x3a1f5a, transparent: true, opacity: 0.85 }), 0, 0.1, 11));
   scene.add(g);
   addCollider(cx, cz, 20, 14, "club");
+  groundShadow(cx, cz, 13, 0.8);
   addInteract(cx, cz + 9.4, 4, "Dance inside the club", startDance);
   CLUB = { x: cx, z: cz };
   return g;
@@ -3656,7 +3905,7 @@ function updateNPCs(dt) {
     if (n.isGang) continue;
     // people far off screen don't need simulating at all
     var fx = n.pos.x - player.pos.x, fz = n.pos.z - player.pos.z;
-    if (fx * fx + fz * fz > 3600) { n.rig.g.visible = false; continue; }
+    if (fx * fx + fz * fz > 2304) { n.rig.g.visible = false; continue; }
     if (n.hitCd > 0) n.hitCd -= dt;
     if (n.speakCd > 0) n.speakCd -= dt;
 
@@ -3876,6 +4125,50 @@ function updateTraffic(dt) {
 }
 
 /* ---------------------------------------------------------------- 24. animals */
+function spawnVillageFolk() {
+  if (!VILLAGE) return;
+  var cx = VILLAGE.x, cz = VILLAGE.z;
+  var farmer = spawnNPC({ x: cx - 8, z: cz + 4, radius: 8, name: "Kancha bura", speed: 1.1,
+    longHair: false, dress: 0x8a6b3d });
+  farmer.farmer = true;
+  spawnNPC({ x: cx + 4, z: cz + 5, radius: 7, name: "Aama", longHair: true, dress: 0xb03a4a });
+  spawnNPC({ x: cx - 16, z: cz + 2, radius: 6, name: "Maila dai", speed: 1.2, dress: 0x4a5a6a });
+  spawnNPC({ x: cx + 16, z: cz + 6, radius: 6, name: "Keti", longHair: true, dress: 0x2f7a9e, scale: 0.72 });
+  spawnNPC({ x: cx - 3, z: cz + 16, radius: 8, name: "Buhari", longHair: true, dress: 0xd08a2c });
+  // kids of the village
+  spawnNPC({ x: cx + 2, z: cz + 8, radius: 7, scale: 0.62, speed: 2.7, name: "Dhanu" });
+  spawnNPC({ x: cx - 6, z: cz + 9, radius: 7, scale: 0.62, speed: 2.5, name: "Sani" });
+  // a pair of goats and a horse
+  [[cx - 12, cz + 8], [cx - 10, cz + 9.5], [cx + 18, cz + 9]].forEach(function (p, i) {
+    var g = makeGoat();
+    g.position.set(p[0], 0, p[1]);
+    scene.add(g);
+    ANIMALS.push({ g: g, pos: new THREE.Vector3(p[0], 0, p[1]), target: new THREE.Vector3(p[0], 0, p[1]), t: 0, kind: i === 2 ? "goat" : "goat", phase: 0 });
+  });
+  var horse = makeHorse();
+  horse.position.set(cx + 6, 0, cz + 17);
+  scene.add(horse);
+  ANIMALS.push({ g: horse, pos: new THREE.Vector3(cx + 6, 0, cz + 17),
+    target: new THREE.Vector3(cx + 6, 0, cz + 17), t: 0, kind: "horse", phase: 0 });
+  addCollider(cx + 6, cz + 17, 1.2, 2.0, "horse");
+  // hens scratching about
+  for (var i = 0; i < 10; i++) {
+    var ch = makeChicken();
+    var p2 = new THREE.Vector3(cx + rnd(-20, 20), 0, cz + rnd(-4, 16));
+    ch.position.copy(p2);
+    scene.add(ch);
+    ANIMALS.push({ g: ch, pos: p2, target: p2.clone(), t: 0, kind: "chicken", phase: 0 });
+  }
+  // buffaloes grazing the terraces
+  [[cx - 14, cz - 14], [cx + 10, cz - 16]].forEach(function (p) {
+    var c = makeCow();
+    c.scale.setScalar(1.15);
+    c.position.set(p[0], 0, p[1]);
+    scene.add(c);
+    ANIMALS.push({ g: c, pos: new THREE.Vector3(p[0], 0, p[1]), target: new THREE.Vector3(p[0], 0, p[1]), t: 0, kind: "buffalo", phase: 0 });
+  });
+}
+
 function spawnAnimals() {
   var cowPos = [[-30, 40], [70, 44], [-110, 30]];
   cowPos.forEach(function (p) {
@@ -3915,13 +4208,18 @@ function updateAnimals(dt) {
         var d = dist2(player.pos.x, player.pos.z, a.pos.x, a.pos.z);
         if (d < 11) a.target.set(player.pos.x + rnd(-2.5, 2.5), 0, player.pos.z + rnd(-2.5, 2.5));
         else a.target.set(a.pos.x + rnd(-10, 10), 0, a.pos.z + rnd(-10, 10));
+      } else if (a.kind === "horse") {
+        a.target.set(a.pos.x + rnd(-14, 14), 0, a.pos.z + rnd(-14, 14));
+      } else if (a.kind === "goat") {
+        a.target.set(a.pos.x + rnd(-5, 5), 0, a.pos.z + rnd(-5, 5));
       } else {
         a.target.set(a.pos.x + rnd(-8, 8), 0, a.pos.z + rnd(-8, 8));
       }
     }
     var to = _nv0.subVectors(a.target, a.pos).setY(0);
     if (to.length() > 0.6) {
-      var sp = a.kind === "dog" ? 3.4 : (a.kind === "chicken" ? 1.6 : 0.9);
+      var sp = a.kind === "dog" ? 3.4 : a.kind === "chicken" ? 1.6 :
+        a.kind === "goat" ? 1.1 : a.kind === "horse" ? 1.4 : 0.75;
       var np = _nv1.copy(a.pos).add(to.normalize().multiplyScalar(sp * dt));
       np.x = clamp(np.x, -230, 230);
       np.z = clamp(np.z, -140, 330);
@@ -4427,9 +4725,9 @@ function updateDayNight(dt) {
   sun.target.position.copy(shadowFocus);
   sun.target.updateMatrixWorld();
 
-  sun.intensity = dayF * 1.35;
+  sun.intensity = dayF * 1.52;
   sun.color.copy(mixHex(0xff8a4a, 0xfff2d8, dayF));
-  hemi.intensity = 0.10 + dayF * 0.58;
+  hemi.intensity = 0.09 + dayF * 0.5;
   hemi.color.copy(mixHex(0x243a66, 0xd7e9ff, dayF));
   hemi.groundColor.setHex(dayF > 0.3 ? 0x4a4535 : 0x1a1d24);
   rim.intensity = 0.12 + dayF * 0.22;
@@ -4698,6 +4996,10 @@ function frame(ts) {
   }
   sky.position.copy(camera.position);
   stars.position.copy(camera.position);
+  for (var ci2 = 0; ci2 < CLOUDS.length; ci2++) {
+    CLOUDS[ci2].position.x += dt * (1.2 + ci2 * 0.12);
+    if (CLOUDS[ci2].position.x > 520) CLOUDS[ci2].position.x = -520;
+  }
   for (var spi = 0; spi < SPINNERS.length; spi++) SPINNERS[spi].rotation.x += dt * 0.75;
   for (var dmk = 0; dmk < DOOR_MARKS.length; dmk++) {
     DOOR_MARKS[dmk].position.y = DOOR_MARKS[dmk].userData.baseY + Math.sin(simTime * 2.1 + dmk) * 0.07;
@@ -4767,11 +5069,9 @@ function spawnPeople() {
     { x: 4, z: 9.2 }, { x: 11, z: -10.2 }, { x: 18, z: -9.8 }, { x: 24, z: 9.6 },
     { x: 28, z: 9.0 }, { x: 33, z: -10.8 }, { x: 36, z: -10.6 }, { x: 44, z: 9.4 },
     { x: 50, z: 9.4 }, { x: 56, z: -9.6 }, { x: 62, z: 7.2 }, { x: 68, z: 9.8 },
-    { x: 74, z: -9.4 }, { x: 86, z: -8.2 }, { x: -76, z: 9.4 }, { x: -84, z: -8.8 },
-    { x: -90, z: 6.8 }, { x: -100, z: 9.2 }, { x: 12, z: 9.8 },
+    { x: 74, z: -9.4 }, { x: -76, z: 9.4 }, { x: 12, z: 9.8 },
     /* a few out in the park so the whole place feels lived in */
-    { x: -4, z: 26 }, { x: 20, z: 30 }, { x: 60, z: 22 }, { x: -30, z: 30 },
-    { x: 40, z: -12 }, { x: -42, z: 15.5 }
+    { x: -4, z: 26 }, { x: 20, z: 30 }, { x: 40, z: -12 }
   ];
   spots.forEach(function (s, i) {
     spawnNPC({
@@ -4797,8 +5097,8 @@ function spawnPeople() {
   });
   // the women of the neighbourhood
   var women = [
-    [-56, 8.6], [-49, -9.9], [3, 10.2], [30, -9.4], [-72, 8.8],
-    [44, -10.2], [70, 12.6], [-95, 8.2], [-16, 9.9], [56, 10.4]
+    [-56, 8.6], [-49, -9.9], [3, 10.2], [30, -9.4],
+    [44, -10.2], [70, 12.6], [-16, 9.9]
   ];
   var womenNames = ["Sarita", "Nisha didi", "Manisha", "Bina didi", "Rojina", "Anjali", "Kabita", "Sunita", "Srijana", "Laxmi didi"];
   women.forEach(function (w, i) {
@@ -4815,7 +5115,7 @@ function spawnPeople() {
     spawnNPC({ x: k[0], z: k[1], radius: 5, scale: 0.64, speed: 2.6, name: kidNames[i % kidNames.length] });
   });
   // crowd around the stage
-  for (var i = 0; i < 6; i++) {
+  for (var i = 0; i < 4; i++) {
     var n = spawnNPC({
       x: 46 + rnd(-9, 9), z: 45 + rnd(0, 5), radius: 3,
       name: "Dancer " + (i + 1), speed: 1.6
@@ -4824,6 +5124,7 @@ function spawnPeople() {
   }
   spawnTraffic();
   spawnAnimals();
+  spawnVillageFolk();
 }
 
 function boot() {
@@ -4845,10 +5146,12 @@ function boot() {
     buildTrees();
     buildStreetFurniture();
     buildTown();
+    buildVillage(-70, -112);
     buildExtras();
     buildFlags();
     buildInterior();
     MERGE_INFO = mergeStaticScene();
+    buildClouds();
     spawnCans();
     buildPlayer();
     buildBike();
