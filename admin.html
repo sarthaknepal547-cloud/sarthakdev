@@ -243,12 +243,12 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       </div>
       <label class="f">
         <span>Choose a passcode</span>
-        <input id="gatePin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="At least 6 characters">
+        <input id="gatePin" type="password" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="new-password" placeholder="At least 6 characters">
         <small id="pinHint">You type this every time you open Studio. It encrypts the token on this phone — 12 random characters beat a clever-looking word.</small>
       </label>
       <label class="f">
         <span>Repeat the passcode</span>
-        <input id="gatePin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Same again">
+        <input id="gatePin2" type="password" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="new-password" placeholder="Same again">
       </label>
       <button class="btn btn--primary btn--block" id="gateGo" type="button">Create my studio</button>
       <p class="gate__note" id="gateMsg"></p>
@@ -267,7 +267,7 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
     <div class="gate__box">
       <label class="f">
         <span>Passcode</span>
-        <input id="lockPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" enterkeyhint="done">
+        <input id="lockPin" type="password" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="current-password" placeholder="••••••" enterkeyhint="done">
       </label>
       <button class="btn btn--primary btn--block" id="lockGo" type="button">Unlock</button>
       <p class="gate__note" id="lockMsg"></p>
@@ -988,7 +988,7 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       '<details class="acc"><summary>Connection <em>replace token</em></summary><div class="acc__body">' +
         '<p class="muted" style="margin:0 0 .8rem">The old token is sealed with your passcode and never shown again. Paste a new one here only when it expires.</p>' +
         '<label class="f"><span>New token</span><textarea id="setToken" rows="3" placeholder="github_pat_… (leave empty to keep the current one)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>' +
-        '<label class="f"><span>Your passcode, to re-seal it</span><input id="setPass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Passcode"></label>' +
+        '<label class="f"><span>Your passcode, to re-seal it</span><input id="setPass" type="password" inputmode="text" autocapitalize="none" spellcheck="false" autocomplete="current-password" placeholder="Passcode"></label>' +
         '<button class="btn btn--primary btn--sm" type="button" data-act="savetoken">Save &amp; test</button>' +
       "</div></details>" +
 
