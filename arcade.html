@@ -515,15 +515,32 @@ var VOICE = (function () {
   var voice = null, on = true, ready = false, lastAt = 0;
   var clips = {}, clipNames = ["masu", "rago", "momo", "wow", "bye", "chore", "dance", "gun"];
 
+  function scoreVoice(v) {
+    var lang = String(v.lang || "").toLowerCase().replace("_", "-");
+    var nm = String(v.name || "").toLowerCase();
+    var sc = -80;
+    if (/^ne($|-)/.test(lang)) sc = 130;
+    else if (/nepal/i.test(nm)) sc = 120;
+    else if (/^hi($|-)/.test(lang)) sc = 70;
+    else if (/^en-in/.test(lang)) sc = 34;
+    else if (/^bn($|-)/.test(lang)) sc = 12;
+    if (/natural|neural|enhanced|premium|studio/.test(nm)) sc += 14;
+    if (/google/.test(nm)) sc += 9;
+    if (/male/.test(nm) && !/female/.test(nm)) sc += 7;
+    if (/female/.test(nm)) sc += 3;
+    if (v.localService) sc += 2;
+    return sc;
+  }
   function pickVoice() {
     if (!supported) return null;
     var vs = [];
     try { vs = window.speechSynthesis.getVoices() || []; } catch (e) { return null; }
-    var ne = vs.filter(function (v) { return /^ne([-_]|$)/i.test(v.lang); });
-    if (ne.length) return ne[0];
-    var hi = vs.filter(function (v) { return /^hi([-_]|$)/i.test(v.lang) || /nepal/i.test(v.name); });
-    if (hi.length) return hi[0];
-    return null;
+    var best = null, bs = -999;
+    for (var i = 0; i < vs.length; i++) {
+      var sc = scoreVoice(vs[i]);
+      if (sc > bs) { bs = sc; best = vs[i]; }
+    }
+    return bs > -20 ? best : null;
   }
   if (supported) {
     pickVoice();
@@ -552,14 +569,27 @@ var VOICE = (function () {
     showSpeech(text, opts.who);
     if (!supported) return;
     try {
-      var u = new SpeechSynthesisUtterance(text);
       if (!voice) voice = pickVoice();
-      if (voice) u.voice = voice;
-      u.lang = (voice && voice.lang) || "ne-NP";
-      u.rate = opts.rate || 0.98;
-      u.pitch = opts.pitch || 1.0;
-      u.volume = 1;
-      window.speechSynthesis.speak(u);
+      var sy = window.speechSynthesis;
+      var busy = !!(sy.speaking || sy.pending);
+      if (busy) { try { sy.cancel(); } catch (e2) {} }
+      // speak phrase by phrase so it breathes like a person, not a robot reading a paragraph
+      var chunks = String(text).replace(/([।!?\.])\s*/g, "$1|").split("|");
+      var sayAll = [];
+      for (var ci = 0; ci < chunks.length; ci++) if (chunks[ci].replace(/\s/g, "").length) sayAll.push(chunks[ci].trim());
+      if (!sayAll.length) sayAll = [String(text)];
+      var deliver = function () {
+        for (var i = 0; i < sayAll.length; i++) {
+          var u = new SpeechSynthesisUtterance(sayAll[i]);
+          if (voice) u.voice = voice;
+          u.lang = (voice && voice.lang) || "ne-NP";
+          u.rate = (opts.rate || 0.93) + (i === 0 ? 0.05 : 0) + (i > 0 ? -0.04 : 0);
+          u.pitch = opts.pitch || 1.06;
+          u.volume = 1;
+          sy.speak(u);
+        }
+      };
+      if (busy) setTimeout(deliver, 80); else deliver();
     } catch (e) {}
   }
   function clip(name) {
@@ -901,12 +931,20 @@ function makeRenderer() {
 var renderer = makeRenderer();
 
 var scene = new THREE.Scene();
-var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 1400);
-var QUALITY = { high: true, pixelRatio: Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) };
+var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 900);
+function pixelBudget() {
+  var dpr = window.devicePixelRatio || 1;
+  var w = window.innerWidth || 390, h = window.innerHeight || 700;
+  var budget = isTouch ? 1250000 : 3200000;   // total shaded pixels we allow
+  var pr = Math.min(dpr, 2);
+  while (pr > 0.72 && w * h * pr * pr > budget) pr -= 0.1;
+  return Math.max(0.72, Math.round(pr * 10) / 10);
+}
+var QUALITY = { high: true, pixelRatio: pixelBudget() };
 
 function applyQuality() {
   if (RENDER_MODE !== "webgl") { resize(); return; }
-  var pr = QUALITY.high ? Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2) : 1;
+  var pr = QUALITY.high ? pixelBudget() : 0.75;
   QUALITY.pixelRatio = pr;
   renderer.setPixelRatio(pr);
   renderer.shadowMap.enabled = QUALITY.high;
@@ -919,7 +957,11 @@ function applyQuality() {
   scene.traverse(function (o) {
     if (o.isMesh && o.material && o.userData.shadowy) { o.castShadow = QUALITY.high; }
   });
+  try { renderer.shadowMap.needsUpdate = true; } catch (e) {}
 }
+/* shadows are refreshed on demand only — a huge saving on phones */
+try { renderer.shadowMap.autoUpdate = false; } catch (e) {}
+var shadowRef = { x: 1e9, z: 1e9 }, shadowAge = 99;
 
 /* ---------------------------------------------------------------- 8. sky */
 var skyUniforms = {
@@ -2169,6 +2211,70 @@ function buildTemple(x, z) {
   return g;
 }
 
+/* ---- prayer wheel row ---- */
+var SPINNERS = [];
+function buildWheels(cx, cz, n, rot) {
+  var g = new THREE.Group();
+  g.position.set(cx, 0, cz);
+  g.rotation.y = rot || 0;
+  g.add(mesh(new THREE.BoxGeometry(n * 0.62 + 0.8, 0.36, 0.8), MAT.stone, 0, 0.18, 0));
+  g.add(mesh(new THREE.BoxGeometry(n * 0.62 + 0.5, 0.13, 0.62), MAT.red, 0, 0.42, 0));
+  var brass = std({ color: 0xc9a227, roughness: 0.38, metalness: 0.75 });
+  for (var i = 0; i < n; i++) {
+    var x = -n * 0.31 + i * 0.62 + 0.31;
+    g.add(mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.5, 6), MAT.wood, x, 0.72, 0));
+    var wg = new THREE.CylinderGeometry(0.24, 0.24, 0.34, 12);
+    wg.rotateZ(Math.PI / 2);
+    var w = new THREE.Mesh(wg, brass);
+    w.position.set(x, 0.98, 0);
+    w.castShadow = true;
+    g.add(w);
+    SPINNERS.push(w);
+  }
+  scene.add(g);
+  addCollider(cx, cz, n * 0.62 + 1.0, 1.1, "wheels");
+  return g;
+}
+
+/* ---- dhunge dhara: the old stone water spout ---- */
+function buildDhara(x, z) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(new THREE.BoxGeometry(4.2, 2.6, 1.4), MAT.brick, 0, 1.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(4.7, 0.3, 1.9), MAT.stone, 0, 2.75, 0));
+  var spout = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.72, 8), MAT.gold, 0, 1.55, 0.8);
+  spout.rotation.x = Math.PI / 2;
+  g.add(spout);
+  g.add(mesh(new THREE.BoxGeometry(3.0, 0.55, 1.3), MAT.stone, 0, 0.27, 1.7));
+  g.add(mesh(new THREE.BoxGeometry(2.7, 0.06, 0.95),
+    std({ color: 0x4f97c4, roughness: 0.12, metalness: 0.4, transparent: true, opacity: 0.9 }), 0, 0.5, 1.7));
+  g.add(mesh(new THREE.CylinderGeometry(0.035, 0.05, 1.0, 6),
+    std({ color: 0xcfeaf7, transparent: true, opacity: 0.45, roughness: 0.1 }), 0, 1.0, 1.13));
+  scene.add(g);
+  addCollider(x, z, 4.7, 1.9, "dhara");
+  return g;
+}
+
+/* ---- framed photo of him, on the street like a real hoarding ---- */
+function photoBoard(x, z, ry, w) {
+  var hh = w * 1.254;
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry || 0;
+  g.add(mesh(new THREE.BoxGeometry(w + 0.26, hh + 0.26, 0.1), MAT.wood, 0, hh / 2 + 1.4, -0.07));
+  var tex = new THREE.TextureLoader().load("assets/game/junior-poster.webp");
+  tex.encoding = THREE.sRGBEncoding;
+  tex.anisotropy = 4;
+  var pl = new THREE.Mesh(new THREE.PlaneGeometry(w, hh),
+    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }));
+  pl.position.set(0, hh / 2 + 1.4, 0);
+  g.add(pl);
+  g.add(mesh(new THREE.BoxGeometry(0.13, 1.95, 0.13), MAT.darkMetal, -w / 2 + 0.2, 0.97, -0.1));
+  g.add(mesh(new THREE.BoxGeometry(0.13, 1.95, 0.13), MAT.darkMetal, w / 2 - 0.2, 0.97, -0.1));
+  scene.add(g);
+  return g;
+}
+
 function buildBusStop(x, z) {
   var g = new THREE.Group();
   g.position.set(x, 0, z);
@@ -2500,8 +2606,8 @@ function buildPlayer() {
 
   // his own face, curved onto the head
   try {
-    var faceGeo = new THREE.SphereGeometry(0.157, 18, 18,
-      Math.PI / 2 - 0.80, 1.60, 0.58, 1.66);
+    var faceGeo = new THREE.SphereGeometry(0.1615, 20, 20,
+      Math.PI / 2 - 0.92, 1.84, 0.52, 1.72);
     var faceMat = new THREE.MeshStandardMaterial({
       transparent: true, alphaTest: 0.3, roughness: 0.9, metalness: 0,
       side: THREE.FrontSide, depthWrite: true
@@ -3023,7 +3129,7 @@ function spawnNPC(o) {
   var n = {
     rig: rig, pos: new THREE.Vector3(o.x, 0, o.z),
     home: new THREE.Vector3(o.x, 0, o.z),
-    radius: o.radius || 14, speed: o.speed || rnd(1.2, 2.3),
+    radius: o.radius || 14, speed: (o.speed === undefined || o.speed === null) ? rnd(1.2, 2.3) : o.speed,
     yaw: rnd(0, 6.284), state: "walk", timer: rnd(0, 3),
     target: new THREE.Vector3(o.x, 0, o.z), phase: 0, moving: 0,
     hp: o.hp || 60, down: false, respawn: 0, stagger: 0, hitCd: 0,
@@ -3046,11 +3152,19 @@ function pickWander(n) {
   n.state = "walk";
 }
 
+var _nv0 = new THREE.Vector3(), _nv1 = new THREE.Vector3(), _nv2 = new THREE.Vector3(),
+    _nv3 = new THREE.Vector3(), _nv4 = new THREE.Vector3(), _npAll = [];
 function updateNPCs(dt) {
-  var all = NPCS.concat(GANG);
+  _npAll.length = 0;
+  for (var z0 = 0; z0 < NPCS.length; z0++) _npAll.push(NPCS[z0]);
+  for (var z1 = 0; z1 < GANG.length; z1++) _npAll.push(GANG[z1]);
+  var all = _npAll;
   for (var i = 0; i < all.length; i++) {
     var n = all[i];
     if (n.isGang) continue;
+    // people far off screen don't need simulating at all
+    var fx = n.pos.x - player.pos.x, fz = n.pos.z - player.pos.z;
+    if (fx * fx + fz * fz > 3600) { n.rig.g.visible = false; continue; }
     if (n.hitCd > 0) n.hitCd -= dt;
     if (n.speakCd > 0) n.speakCd -= dt;
 
@@ -3071,14 +3185,14 @@ function updateNPCs(dt) {
     // knockback / stagger
     if (n.stagger > 0) {
       n.stagger -= dt;
-      var np0 = n.pos.clone().add(n.vel.clone().multiplyScalar(dt));
+      var np0 = _nv3.copy(n.pos).add(_nv4.copy(n.vel).multiplyScalar(dt));
       collideMove(np0, 0.42);
       n.pos.copy(np0);
       n.vel.multiplyScalar(1 - dt * 4);
     } else {
-      var dirToP = new THREE.Vector3().subVectors(player.pos, n.pos);
+      var dirToP = _nv0.subVectors(player.pos, n.pos);
       var dP = dirToP.length();
-      var moveDir = new THREE.Vector3();
+      var moveDir = _nv1.set(0, 0, 0);
 
       if (n.hostile && !player.dead) {
         if (dP > 1.5) moveDir.copy(dirToP).setY(0).normalize();
@@ -3100,7 +3214,7 @@ function updateNPCs(dt) {
           n.timer -= dt;
           if (n.timer <= 0) { pickWander(n); n.state = "walk"; }
         } else {
-          var toT = new THREE.Vector3().subVectors(n.target, n.pos).setY(0);
+          var toT = _nv2.subVectors(n.target, n.pos).setY(0);
           if (toT.length() < 0.9) { n.state = "idle"; n.timer = rnd(1.5, 5); }
           else moveDir.copy(toT).normalize();
           if (moveDir.lengthSq() > 0.01) n.yaw = angLerp(n.yaw, Math.atan2(moveDir.x, moveDir.z), dt * 7);
@@ -3114,7 +3228,7 @@ function updateNPCs(dt) {
 
       if (moveDir.lengthSq() > 0.001) {
         var sp = n.speed * (n.hostile || n.state === "flee" ? 1.9 : 1);
-        var np = n.pos.clone().add(moveDir.clone().multiplyScalar(sp * dt));
+        var np = _nv3.copy(n.pos).add(_nv4.copy(moveDir).multiplyScalar(sp * dt));
         collideMove(np, 0.42);
         if (inLake(np.x, np.z)) { n.target.copy(n.home); }
         else n.pos.copy(np);
@@ -3222,7 +3336,7 @@ function updateGang(dt) {
   for (var i = 0; i < GANG.length; i++) {
     var g = GANG[i];
     if (g.down) continue;
-    var t = new THREE.Vector3().subVectors(player.pos, g.pos);
+    var t = _nv0.subVectors(player.pos, g.pos);
     if (t.length() > 3.2) {
       var np = g.pos.clone().add(t.normalize().multiplyScalar(dt * 3.6));
       collideMove(np, 0.42);
@@ -3313,10 +3427,10 @@ function updateAnimals(dt) {
         a.target.set(a.pos.x + rnd(-8, 8), 0, a.pos.z + rnd(-8, 8));
       }
     }
-    var to = new THREE.Vector3().subVectors(a.target, a.pos).setY(0);
+    var to = _nv0.subVectors(a.target, a.pos).setY(0);
     if (to.length() > 0.6) {
       var sp = a.kind === "dog" ? 3.4 : (a.kind === "chicken" ? 1.6 : 0.9);
-      var np = a.pos.clone().add(to.normalize().multiplyScalar(sp * dt));
+      var np = _nv1.copy(a.pos).add(to.normalize().multiplyScalar(sp * dt));
       np.x = clamp(np.x, -230, 230);
       np.z = clamp(np.z, -140, 330);
       if (!inLake(np.x, np.z)) a.pos.copy(np);
@@ -3950,30 +4064,77 @@ function persist() {
 
 /* ---------------------------------------------------------------- 33. loop */
 var last = 0, hudT = 0, saveT = 0, questT = 0;
-var fpsAcc = 0, fpsN = 0, fpsWarm = 0, autoDropped = false, softFails = 0;
+var fpsAcc = 0, fpsN = 0, fpsWarm = 0, autoDropped = false, softFails = 0, perfStep = 0;
 function watchFps(dt) {
-  if (autoDropped || !QUALITY.high) return;
-  if (fpsWarm < 4) { fpsWarm += dt; return; }
+  if (perfStep >= 3) return;
+  if (fpsWarm < 3) { fpsWarm += dt; return; }
   fpsAcc += dt; fpsN++;
-  if (fpsAcc > 3) {
-    var fps = fpsN / fpsAcc;
-    fpsAcc = 0; fpsN = 0;
-    if (fps < 21 && RENDER_MODE === "soft") {
+  if (fpsAcc <= 2.5) return;
+  var fps = fpsN / fpsAcc;
+  fpsAcc = 0; fpsN = 0;
+
+  if (RENDER_MODE === "soft") {
+    if (fps < 22) {
       softFails++;
       softDownscale();
-      if (_mcache) { /* colours stay cached, nothing to clear */ }
-      if (softFails > 2) autoDropped = true;
-      return;
+      if (softFails > 2) perfStep = 3;
     }
-    if (fps < 21) {
-      autoDropped = true;
-      QUALITY.high = false;
-      applyQuality();
-      resize();
-      var qb = document.getElementById("qualityBtn");
-      if (qb) qb.textContent = "GRAPHICS: FAST";
-      toast("Switched to fast graphics to keep it smooth.", 2600);
+    return;
+  }
+  // webgl: ease the load down in gentle steps instead of one big jump
+  if (fps < 46 && perfStep < 1) {
+    perfStep = 1;
+    QUALITY.pixelRatio = Math.max(0.72, Math.round(QUALITY.pixelRatio * 0.78 * 10) / 10);
+    try { renderer.setPixelRatio(QUALITY.pixelRatio); } catch (e) {}
+    resize();
+  } else if (fps < 36 && perfStep < 2) {
+    perfStep = 2;
+    try {
+      renderer.shadowMap.enabled = false;
+      scene.traverse(function (o) { if (o.isMesh) o.castShadow = false; });
+    } catch (e) {}
+    toast("Lighter graphics on: shadows off so it stays smooth.", 2400);
+  } else if (fps < 26 && perfStep < 3) {
+    perfStep = 3; autoDropped = true;
+    QUALITY.high = false;
+    applyQuality();
+    resize();
+    CULL_NPC = 46; CULL_ANIMAL = 60; CULL_TRAFFIC = 90;
+    scene.fog = new THREE.Fog(0xbcd4e6, 55, 300);
+    camera.far = 620;
+    camera.updateProjectionMatrix();
+    var qb = document.getElementById("qualityBtn");
+    if (qb) qb.textContent = "GRAPHICS: FAST";
+    toast("Switched to fast graphics to keep it smooth.", 2600);
+  }
+}
+var CULL_NPC = 66, CULL_ANIMAL = 85, CULL_TRAFFIC = 120;
+function cullOne(n, px, pz, lim) {
+  var dx = n.pos.x - px, dz = n.pos.z - pz, d2 = dx * dx + dz * dz;
+  var vis = d2 < lim * lim;
+  n.rig.g.visible = vis;
+  if (vis) {
+    // far away we only keep the body: 4 fewer draw calls per person
+    var full = d2 < 24 * 24;
+    var ch = n.rig.g.children;
+    for (var k = 1; k < ch.length; k++) {
+      if (ch[k].userData.detail === undefined) ch[k].userData.detail = true;
+      if (ch[k].userData.detail) ch[k].visible = full;
     }
+  }
+}
+function cullWorld(px, pz) {
+  var i;
+  var lim = RENDER_MODE === "soft" ? Math.min(CULL_NPC, 46) : CULL_NPC;
+  for (i = 0; i < NPCS.length; i++) cullOne(NPCS[i], px, pz, lim);
+  for (i = 0; i < GANG.length; i++) cullOne(GANG[i], px, pz, lim);
+  for (i = 0; i < ANIMALS.length; i++) {
+    var a = ANIMALS[i], ax = a.pos.x - px, az = a.pos.z - pz;
+    a.g.visible = (ax * ax + az * az) < CULL_ANIMAL * CULL_ANIMAL;
+  }
+  for (i = 0; i < TRAFFIC.length; i++) {
+    var t = TRAFFIC[i];
+    t.mesh.visible = Math.abs(t.mesh.position.x - px) < CULL_TRAFFIC;
   }
 }
 function frame(ts) {
@@ -4013,6 +4174,19 @@ function frame(ts) {
     camera.position.x += rnd(-camShake, camShake) * 0.5;
     camera.position.y += rnd(-camShake, camShake) * 0.5;
   }
+  for (var spi = 0; spi < SPINNERS.length; spi++) SPINNERS[spi].rotation.x += dt * 0.75;
+  cullWorld(player.pos.x, player.pos.z);
+  if (RENDER_MODE === "webgl") {
+    if (QUALITY.high) {
+      var sdx = player.pos.x - shadowRef.x, sdz = player.pos.z - shadowRef.z;
+      shadowAge++;
+      if (sdx * sdx + sdz * sdz > 1.2 || shadowAge > 45) {
+        shadowRef.x = player.pos.x; shadowRef.z = player.pos.z;
+        shadowAge = 0;
+        try { renderer.shadowMap.needsUpdate = true; } catch (e) {}
+      }
+    }
+  }
   renderer.render(scene, camera);
 }
 
@@ -4030,6 +4204,13 @@ window.addEventListener("orientationchange", function () { setTimeout(resize, 22
 /* ---------------------------------------------------------------- 35. boot */
 function buildExtras() {
   buildTemple(-34, 44);
+  buildWheels(-34, 37.6, 11, 0);
+  buildWheels(84, 44.5, 7, 0);
+  buildDhara(-44, 26);
+  buildDhara(96, 20);
+  photoBoard(-67, 3.2, Math.PI * 0.9, 2.1);
+  photoBoard(6, -15.4, 0, 2.4);
+  photoBoard(46, 27.5, Math.PI, 2.7);
   buildBusStop(66, -8.4);
   buildTeaStall(-96, 8.6);
   buildWaterTower(-14, -46);
@@ -4041,13 +4222,21 @@ var MERGE_INFO = null;
 
 function spawnPeople() {
   var spots = [
-    { x: -51, z: -10.4 }, { x: -66, z: -10.0 }, { x: -58, z: 7.6 }, { x: -44, z: 9.2 },
-    { x: -55, z: -11.2 }, { x: -62, z: 8.2 }, { x: -47, z: -6.0 },
-    { x: -30, z: 9.0 }, { x: -22, z: -9.8 }, { x: -8, z: -9.4 }, { x: 4, z: 9.2 },
-    { x: 18, z: -9.8 }, { x: 28, z: 9.0 }, { x: 36, z: -10.6 }, { x: 50, z: 9.4 },
-    { x: 62, z: 7.2 }, { x: 74, z: -9.4 }, { x: 86, z: -8.2 }, { x: -76, z: 9.4 },
-    { x: -90, z: 6.8 }, { x: 12, z: 9.8 }, { x: -4, z: 26 }, { x: 20, z: 30 },
-    { x: 60, z: 22 }, { x: 22, z: 52 }, { x: -30, z: 30 }, { x: 40, z: -12 }
+    /* right around where the player starts — you should see people at once */
+    { x: -55, z: -10.6 }, { x: -62, z: -10.2 }, { x: -58, z: 4.2, speed: 0 },
+    { x: -52, z: 6.4 }, { x: -64, z: 7.0, speed: 0 }, { x: -47, z: -7.2 },
+    { x: -68, z: 1.6 }, { x: -50, z: -2.4, speed: 0 }, { x: -60, z: -13.5 },
+    { x: -44, z: 9.2 }, { x: -70, z: -8.4 }, { x: -57, z: 11.5 },
+    /* the Lakeside strip */
+    { x: -30, z: 9.0 }, { x: -22, z: -9.8 }, { x: -14, z: 9.4 }, { x: -8, z: -9.4 },
+    { x: 4, z: 9.2 }, { x: 11, z: -10.2 }, { x: 18, z: -9.8 }, { x: 24, z: 9.6 },
+    { x: 28, z: 9.0 }, { x: 33, z: -10.8 }, { x: 36, z: -10.6 }, { x: 44, z: 9.4 },
+    { x: 50, z: 9.4 }, { x: 56, z: -9.6 }, { x: 62, z: 7.2 }, { x: 68, z: 9.8 },
+    { x: 74, z: -9.4 }, { x: 86, z: -8.2 }, { x: -76, z: 9.4 }, { x: -84, z: -8.8 },
+    { x: -90, z: 6.8 }, { x: -100, z: 9.2 }, { x: 12, z: 9.8 },
+    /* a few out in the park so the whole place feels lived in */
+    { x: -4, z: 26 }, { x: 20, z: 30 }, { x: 60, z: 22 }, { x: -30, z: 30 },
+    { x: 40, z: -12 }, { x: -46, z: 20 }
   ];
   spots.forEach(function (s, i) {
     spawnNPC({
@@ -4057,6 +4246,19 @@ function spawnPeople() {
       bag: i % 4 === 0,
       cap: i % 3 === 0 ? pick([0x1d1f26, 0x2f5f8a, 0x8a2f2f]) : null
     });
+  });
+  // pairs standing and chatting — they look alive, not scattered
+  var pods = [[-59, 2.0, -57, 2.2], [26, 8.2, 28, 6.6], [6, 8.4, 8, 8.8],
+              [48, -11.4, 50, -10.2], [-88, 8.0, -86, 9.6]];
+  pods.forEach(function (q, i) {
+    spawnNPC({ x: q[0], z: q[1], radius: 1.2, speed: 0, name: NPC_NAMES[(i * 3 + 1) % NPC_NAMES.length] });
+    spawnNPC({ x: q[2], z: q[3], radius: 1.2, speed: 0, name: NPC_NAMES[(i * 3 + 2) % NPC_NAMES.length] });
+  });
+  // shopkeepers who stay put
+  [[-26, -15.5], [6, -15.5], [36, -15.5], [-58, -15.5], [62, 14.5]].forEach(function (v, i) {
+    var n = spawnNPC({ x: v[0], z: v[1], radius: 1.0, speed: 0,
+      name: ["Bikash dai", "Sanjay", "Puja", "Ramesh", "Anisha"][i], bag: false });
+    n.vendor = true;
   });
   // crowd around the stage
   for (var i = 0; i < 6; i++) {
