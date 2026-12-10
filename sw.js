@@ -1,5 +1,5 @@
 /* Service worker: app-shell cache so the site opens offline. */
-var CACHE = "sdn-v2";
+var CACHE = "sdn-v3";
 var SHELL = ["/", "/index.html", "/manifest.json", "/icon.svg", "/content.json"];
 
 self.addEventListener("install", function (e) {
@@ -29,7 +29,7 @@ self.addEventListener("fetch", function (e) {
   if (url.origin !== self.location.origin) return;
 
   /* the editor must never be served from cache, or updates go missing */
-  if (/admin\.html$|admin\.webmanifest$/.test(url.pathname)) {
+  if (/admin\.html$|admin\.webmanifest$|arcade\.html$|^\/assets\/game\//.test(url.pathname)) {
     e.respondWith(fetch(req, { cache: "no-store" }));
     return;
   }
