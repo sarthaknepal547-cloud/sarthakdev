@@ -6,6 +6,7 @@
 <title>Studio — Sarthak Dev Nepal</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://api.github.com; frame-src https://www.youtube.com https://player.vimeo.com; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#0B0A0E">
 <meta name="color-scheme" content="dark light">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -234,16 +235,44 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
         <li>Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>
         <li>Tap <b>Generate token</b>, copy the <code>github_pat_…</code> line, and paste it below.</li>
       </ol>
+      <div id="gateTokenWrap">
+        <label class="f">
+          <span>Access token</span>
+          <textarea id="gateToken" rows="3" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+        </label>
+      </div>
       <label class="f">
-        <span>Access token</span>
-        <textarea id="gateToken" rows="3" placeholder="github_pat_…" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
-        <small>It is stored only on this phone. You will not be asked again.</small>
+        <span>Choose a passcode</span>
+        <input id="gatePin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="At least 6 characters">
+        <small>You type this every time you open Studio. It encrypts the token on this phone — without it the token cannot be read, even by someone holding the unlocked phone.</small>
       </label>
-      <button class="btn btn--primary btn--block" id="gateGo" type="button">Connect my studio</button>
+      <label class="f">
+        <span>Repeat the passcode</span>
+        <input id="gatePin2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="Same again">
+      </label>
+      <button class="btn btn--primary btn--block" id="gateGo" type="button">Create my studio</button>
       <p class="gate__note" id="gateMsg"></p>
     </div>
 
     <a class="btn btn--ghost btn--block" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener" style="text-decoration:none;text-align:center;display:block">Open the token page ↗</a>
+  </div>
+</section>
+
+<!-- ───────── lock ───────── -->
+<section class="gate" id="lock" hidden>
+  <div class="gate__in" style="max-width:400px">
+    <div class="gate__mark">🔒</div>
+    <h1>Studio is locked</h1>
+    <p class="gate__lede">Enter your passcode to open the editor. Nobody else can.</p>
+    <div class="gate__box">
+      <label class="f">
+        <span>Passcode</span>
+        <input id="lockPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••••" enterkeyhint="done">
+      </label>
+      <button class="btn btn--primary btn--block" id="lockGo" type="button">Unlock</button>
+      <p class="gate__note" id="lockMsg"></p>
+      <button class="btn btn--ghost btn--sm btn--block" id="lockForgot" type="button" style="margin-top:.7rem">Forgot passcode?</button>
+    </div>
   </div>
 </section>
 
@@ -255,6 +284,7 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       <div class="top__name">Studio</div>
       <span class="dot" id="dot"></span>
     </div>
+    <button class="btn btn--ghost btn--sm" id="lockBtn" type="button" aria-label="Lock Studio">🔒</button>
     <button class="btn btn--ghost btn--sm" id="themeBtn" type="button" aria-label="Switch theme">◐</button>
     <button class="btn btn--sm btn--primary" id="publishTop" type="button">Publish</button>
   </header>
@@ -294,10 +324,15 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
   var BRANCH = "main";
   var SITE = "https://sarthakdev.com.np";
   var API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
-  var TOKEN_KEY = "sdn-gh-token";
+  var VAULT_KEY = "sdn-vault";        /* encrypted token, never plaintext */
+  var LEGACY_KEY = "sdn-gh-token";    /* old plaintext slot, wiped on sight */
+  var FAIL_KEY = "sdn-lock-fails";
   var THEME_KEY = "sdn-studio-theme";
+  var ITER = 210000;                  /* PBKDF2 rounds */
+  var IDLE_MS = 3 * 60 * 1000;        /* auto-lock after 3 quiet minutes */
 
   /* ══════════════ state ══════════════ */
+  var sessionToken = "";    /* in RAM only — wiped on lock */
   var model = null;         /* the whole content.json */
   var contentSha = null;    /* sha of content.json in the repo */
   var dirty = false;        /* unsaved edits */
@@ -315,8 +350,62 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function token() { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch (e) { return ""; } }
-  function setToken(v) { try { v ? localStorage.setItem(TOKEN_KEY, v) : localStorage.removeItem(TOKEN_KEY); } catch (e) {} }
+  /* ── the token lives in memory only, and on disk only as ciphertext ── */
+  function token() { return sessionToken; }
+
+  function b64(bytes) {
+    var u = new Uint8Array(bytes), out = "", chunk = 0x8000;
+    for (var i = 0; i < u.length; i += chunk) out += String.fromCharCode.apply(null, u.subarray(i, i + chunk));
+    return btoa(out);
+  }
+  function unb64(str) {
+    var bin = atob(str), u = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+  function rand(n) { return crypto.getRandomValues(new Uint8Array(n)); }
+
+  function deriveKey(pass, salt, iter) {
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"])
+      .then(function (base) {
+        return crypto.subtle.deriveKey(
+          { name: "PBKDF2", salt: salt, iterations: iter, hash: "SHA-256" },
+          base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      });
+  }
+  function seal(pass, secret) {
+    var salt = rand(16), iv = rand(12);
+    return deriveKey(pass, salt, ITER).then(function (key) {
+      return crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(secret));
+    }).then(function (ct) {
+      return { v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) };
+    });
+  }
+  function unseal(v, pass) {
+    return deriveKey(pass, unb64(v.salt), v.iter || ITER).then(function (key) {
+      return crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(v.iv) }, key, unb64(v.ct));
+    }).then(function (buf) { return new TextDecoder().decode(buf); });
+  }
+  function vault() {
+    try { var raw = localStorage.getItem(VAULT_KEY); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function saveVault(v) { try { localStorage.setItem(VAULT_KEY, JSON.stringify(v)); } catch (e) {} }
+  function wipeVault() {
+    try { localStorage.removeItem(VAULT_KEY); localStorage.removeItem(LEGACY_KEY); localStorage.removeItem(FAIL_KEY); } catch (e) {}
+  }
+  function fails() { try { return Number(localStorage.getItem(FAIL_KEY) || 0); } catch (e) { return 0; } }
+  function setFails(n) { try { localStorage.setItem(FAIL_KEY, String(n)); } catch (e) {} }
+
+  /* a plaintext token from the old version: take it into memory and delete the file */
+  function adoptLegacyToken() {
+    var old = "";
+    try { old = localStorage.getItem(LEGACY_KEY) || ""; } catch (e) {}
+    if (!old) return false;
+    sessionToken = old;
+    try { localStorage.removeItem(LEGACY_KEY); } catch (e) {}
+    return true;
+  }
 
   var toastTimer;
   function toast(msg, kind) {
@@ -889,11 +978,18 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
   }
 
   function viewSettings() {
-    return '<details class="acc" open><summary>Connection <em>token</em></summary><div class="acc__body">' +
-        '<p class="muted" style="margin:0 0 .8rem">The token lives only on this phone. Replace it if it expires.</p>' +
-        '<label class="f"><span>Personal access token</span><textarea id="setToken" rows="3" autocapitalize="off" autocorrect="off" spellcheck="false">' + esc(token()) + "</textarea></label>" +
-        '<div class="row"><button class="btn btn--primary btn--sm" type="button" data-act="savetoken">Save &amp; test</button>' +
-        '<button class="btn btn--sm btn--danger" type="button" data-act="signout">Sign out</button></div>' +
+    return '<details class="acc"><summary>Security <em>passcode, lock</em></summary><div class="acc__body">' +
+        '<p class="muted" style="margin:0 0 .9rem">Studio locks itself after three quiet minutes, or twenty seconds after you leave the app. The token is stored only as ciphertext unlocked by your passcode.</p>' +
+        '<div class="row"><button class="btn btn--sm" type="button" data-act="locknow">🔒 Lock now</button>' +
+        '<button class="btn btn--sm" type="button" data-act="changepin">Change passcode</button></div>' +
+        '<button class="btn btn--sm btn--danger btn--block" type="button" data-act="signout" style="margin-top:.6rem">Sign out &amp; wipe this device</button>' +
+      "</div></details>" +
+
+      '<details class="acc"><summary>Connection <em>replace token</em></summary><div class="acc__body">' +
+        '<p class="muted" style="margin:0 0 .8rem">The old token is sealed with your passcode and never shown again. Paste a new one here only when it expires.</p>' +
+        '<label class="f"><span>New token</span><textarea id="setToken" rows="3" placeholder="github_pat_… (leave empty to keep the current one)" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea></label>' +
+        '<label class="f"><span>Your passcode, to re-seal it</span><input id="setPass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Passcode"></label>' +
+        '<button class="btn btn--primary btn--sm" type="button" data-act="savetoken">Save &amp; test</button>' +
       "</div></details>" +
 
       '<details class="acc"><summary>Appearance <em>theme</em></summary><div class="acc__body">' +
@@ -963,9 +1059,11 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
   /* ══════════════ events ══════════════ */
   var view = null;
 
+  var bound = false;
   function bindView() {
     view = $("#view");
-    if (!view) return;
+    if (!view || bound) return;
+    bound = true;
 
     view.addEventListener("input", function (e) {
       var t = e.target;
@@ -1134,22 +1232,57 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       if (act === "mode") { setMode(b.dataset.v); return; }
 
       if (act === "savetoken") {
-        var val = ($("#setToken") || {}).value || "";
-        val = val.trim();
-        if (!val) { toast("Paste a token first.", "err"); return; }
-        setToken(val);
+        var val = (($("#setToken") || {}).value || "").trim();
+        var pass = (($("#setPass") || {}).value || "").trim();
+        var v0 = vault();
+        if (!val) { toast("Paste the new token first.", "err"); return; }
+        if (!pass) { toast("Type your passcode to re-seal the new token.", "err"); return; }
+        var previous = sessionToken;
         dot("busy");
-        toast("Checking…");
-        api("/contents/content.json?ref=" + BRANCH).then(function () {
-          dot("ok"); toast("Token works. Reloading…", "ok");
-          setTimeout(function () { boot(true); }, 500);
-        }).catch(function (err) { dot("err"); toast(err.message, "err"); });
+        toast("Checking your passcode…");
+        unseal(v0, pass).then(function () {
+          sessionToken = val;
+          return api("/contents/content.json?ref=" + BRANCH);
+        }).then(function () {
+          return seal(pass, val);
+        }).then(function (nv) {
+          saveVault(nv);
+          $("#setToken").value = ""; $("#setPass").value = "";
+          dot("ok");
+          toast("Token replaced and re-encrypted.", "ok");
+          setTimeout(function () { boot(true); }, 600);
+        }).catch(function (err) {
+          sessionToken = previous;
+          dot("err");
+          toast("Wrong passcode, or the token is invalid: " + err.message, "err");
+        });
+        return;
+      }
+
+      if (act === "locknow") { lockNow("Locked."); toast("Studio locked."); return; }
+
+      if (act === "changepin") {
+        var cur = prompt("Current passcode:");
+        if (!cur) return;
+        var next = prompt("New passcode (at least 6 characters):");
+        if (!next) return;
+        if (next.trim().length < 6) { toast("Use at least 6 characters.", "err"); return; }
+        var nx = prompt("Repeat the new passcode:");
+        if (nx !== next) { toast("They did not match.", "err"); return; }
+        toast("Re-encrypting…");
+        unseal(vault(), cur).then(function (tok) {
+          return seal(next.trim(), tok);
+        }).then(function (nv) {
+          saveVault(nv);
+          toast("Passcode changed.", "ok");
+        }).catch(function () { toast("Wrong current passcode.", "err"); });
         return;
       }
 
       if (act === "signout") {
-        if (!confirm("Remove the token from this phone?")) return;
-        setToken("");
+        if (!confirm("This removes the encrypted token from this phone. You will need to paste a token again to edit. Continue?")) return;
+        wipeVault();
+        sessionToken = "";
         location.reload();
         return;
       }
@@ -1195,29 +1328,66 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
     setMode(saved);
   })();
 
-  /* ══════════════ gate + boot ══════════════ */
-  function showGate() {
-    $("#gate").hidden = false;
+  /* ══════════════ lock + gate + boot ══════════════ */
+  function showGate(mode) {
+    var gate = $("#gate");
+    $("#lock").hidden = true;
     $("#app").hidden = true;
-    var box = $("#gateToken");
-    if (box && !box.value && token()) box.value = token();
+    gate.hidden = false;
+    var wrap = $("#gateTokenWrap");
+    if (wrap) wrap.hidden = (mode === "pin");
+    var btn = $("#gateGo");
+    if (btn) btn.textContent = mode === "pin" ? "Save passcode" : "Create my studio";
+    var msg = $("#gateMsg");
+    if (msg) msg.textContent = mode === "pin" ? "Your token is already saved on this phone. Set a passcode to protect it." : "";
+    if (mode === "pin") setTimeout(function () { try { $("#gatePin").focus(); } catch (e) {} }, 150);
   }
+
+  function showLock(msg) {
+    $("#gate").hidden = true;
+    $("#app").hidden = true;
+    $("#lock").hidden = false;
+    var el = $("#lockMsg");
+    if (el) el.textContent = msg || "";
+    var i = $("#lockPin");
+    if (i) { i.value = ""; setTimeout(function () { try { i.focus(); } catch (e) {} }, 150); }
+  }
+
   function showApp() {
     $("#gate").hidden = true;
+    $("#lock").hidden = true;
     $("#app").hidden = false;
     bindView();
     render();
+    armLock();
+  }
+
+  /* ── auto-lock ── */
+  var lockTimer = null;
+  function armLock() {
+    clearTimeout(lockTimer);
+    lockTimer = setTimeout(function () { lockNow("Locked after a few quiet minutes."); }, IDLE_MS);
+  }
+  function lockNow(reason) {
+    if (!vault() || $("#app").hidden) return;
+    sessionToken = "";
+    var v = $("#view");
+    if (v) v.innerHTML = "";
+    clearTimeout(lockTimer);
+    showLock(reason || "Locked.");
   }
 
   function boot(reload) {
-    if (!token()) { showGate(); return; }
-    showGate();
-    $("#gateMsg").textContent = "Connecting…";
+    if (!vault()) {
+      showGate(sessionToken ? "pin" : "full");
+      return;
+    }
+    if (!sessionToken) { showLock(); return; }
+    showLock("Connecting…");
     loadContent().then(function () {
       return loadCommit();
     }).then(function () {
       showApp();
-      $("#gateMsg").textContent = "";
       if (reload) toast("Reloaded from the server", "ok");
       var hash = (location.hash || "").replace("#", "");
       if (hash === "photos") { tab = "media"; mediaTab = "photos"; }
@@ -1225,18 +1395,80 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       else if (hash === "posts") { tab = "content"; pendingOpen = "writing"; }
       else if (["brand", "site", "about", "college", "life", "socials"].indexOf(hash) >= 0) { tab = "content"; pendingOpen = hash; }
       if (hash) render();
-      if (installed) return;
     }).catch(function (err) {
-      showGate();
-      $("#gateMsg").textContent = err.message;
+      sessionToken = "";
+      showLock(err.message);
     });
   }
 
-  $("#gateGo").addEventListener("click", function () {
-    var val = ($("#gateToken").value || "").trim();
-    if (!val) { $("#gateMsg").textContent = "Paste the token first."; return; }
-    setToken(val);
-    boot();
+  function gateSubmit() {
+    var msg = $("#gateMsg");
+    if (!sessionToken) {
+      var raw = ($("#gateToken").value || "").trim();
+      if (!raw) { if (msg) msg.textContent = "Paste the token first."; return; }
+      sessionToken = raw;
+    }
+    var pin = ($("#gatePin").value || "").trim();
+    var pin2 = ($("#gatePin2").value || "").trim();
+    if (pin.length < 6) { if (msg) msg.textContent = "Use at least 6 characters."; return; }
+    if (pin !== pin2) { if (msg) msg.textContent = "The two passcodes do not match."; return; }
+    if (!crypto || !crypto.subtle) { if (msg) msg.textContent = "This browser cannot encrypt — open the page over https."; return; }
+    if (msg) msg.textContent = "Checking the token…";
+    var fresh = sessionToken;
+    api("/contents/content.json?ref=" + BRANCH).then(function () {
+      return seal(pin, fresh);
+    }).then(function (v) {
+      saveVault(v);
+      setFails(0);
+      $("#gateToken").value = ""; $("#gatePin").value = ""; $("#gatePin2").value = "";
+      boot();
+    }).catch(function (err) {
+      if ($("#gateTokenWrap") && !$("#gateTokenWrap").hidden) sessionToken = "";
+      if (msg) msg.textContent = err.message;
+    });
+  }
+
+  function unlockSubmit() {
+    var v = vault();
+    if (!v) { boot(); return; }
+    var msg = $("#lockMsg");
+    var pin = ($("#lockPin").value || "").trim();
+    if (!pin) { if (msg) msg.textContent = "Enter your passcode."; return; }
+    if (fails() >= 8) { wipeVault(); location.reload(); return; }
+    unseal(v, pin).then(function (tok) {
+      sessionToken = tok;
+      setFails(0);
+      $("#lockPin").value = "";
+      if (model) showApp(); else boot();
+    }).catch(function () {
+      var n = fails() + 1;
+      setFails(n);
+      $("#lockPin").value = "";
+      if (n >= 8) {
+        wipeVault();
+        if (msg) msg.textContent = "Too many wrong passcodes. Studio was reset — reload and paste a fresh token.";
+        setTimeout(function () { location.reload(); }, 2200);
+      } else if (msg) {
+        msg.textContent = "Wrong passcode. " + (8 - n) + " tries left.";
+      }
+    });
+  }
+
+  $("#gateGo").addEventListener("click", gateSubmit);
+  $("#lockGo").addEventListener("click", unlockSubmit);
+  $("#lockPin").addEventListener("keydown", function (e) { if (e.key === "Enter") unlockSubmit(); });
+  $("#gatePin2").addEventListener("keydown", function (e) { if (e.key === "Enter") gateSubmit(); });
+  $("#lockForgot").addEventListener("click", function () {
+    if (!confirm("Forgot-passcode reset wipes the saved token from this phone. You will need to paste a new token. Continue?")) return;
+    wipeVault();
+    location.reload();
+  });
+
+  document.addEventListener("pointerdown", function () { if (!$("#app").hidden) armLock(); });
+  document.addEventListener("keydown", function () { if (!$("#app").hidden) armLock(); });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) setTimeout(function () { if (document.hidden) lockNow("Locked when you left the app."); }, 20000);
+    else if (!$("#app").hidden) armLock();
   });
 
   all(".tab").forEach(function (t) {
@@ -1262,6 +1494,8 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
   $("#publishTop").addEventListener("click", publish);
   $("#publishBar").addEventListener("click", publish);
 
+  $("#lockBtn").addEventListener("click", function () { lockNow("Locked."); });
+
   $("#themeBtn").addEventListener("click", function () {
     setMode(document.documentElement.dataset.theme === "light" ? "dark" : "light");
   });
@@ -1285,6 +1519,7 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
 
+  adoptLegacyToken();
   boot();
 })();
 </script>
