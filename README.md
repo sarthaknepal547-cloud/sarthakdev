@@ -196,12 +196,29 @@ without handing the site to a third party.
 for the Nepali streamer Mr Junior (Pokhara, Rago Gang, 800K+ subscribers). It is deliberately
 **unlinked** from the site and `noindex`: the only way in is the URL.
 
-The whole game is one file: a 2600×1700 open map of Lakeside, procedural day/night, a player
-with gravity-based jump physics and AABB collisions, eight tracked goals, three minigames (aim
-trainer, dance battle, live chat storm), a procedural WebAudio soundtrack, touch controls, and
-a save in `localStorage`. Art is drawn in code — the only files it loads are
-`assets/game/junior-face.webp` and `assets/game/junior-poster.webp`, both cropped from
-promotional posters supplied by the channel.
+It is a real 3D world, not a sprite map: a third-person open street along Phewa Lake with his
+house, Backseat Gaming, imPACT and its shooting range, the momo ghar, the dance stage and the
+dock. Three.js (MIT, `assets/game/three.min.js`) draws it, and everything else is code —
+textures are generated on a canvas at load, models are assembled from primitives, and sound is
+synthesised with WebAudio.
+
+- **Move** with WASD or the thumbstick, **left click / PUNCH** to swing, **Space** to jump,
+  **Shift** to run, **E** to interact, **R** to reload, **G** to holster, **Q** to call the gang,
+  **M** for the map, **Esc** to pause.
+- **His house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi, feed
+  the dog and watch the VOD. Chores pay rupees and reset each morning.
+- **Scooter** parked by the gate — ride it down Lakeside Road with real throttle and steering.
+- **Pistol** at the imPACT range — shoot the cans, reload, and try not to hit the neighbours.
+- **People** everywhere: twenty neighbours with their own errands, cows on the verge, dogs that
+  follow you, chickens that scatter, scooters on the road, and a paraglider over the lake.
+- **Day and night**: a full cycle with a moving sun, glowing windows, street lamps and stars.
+- **Eight goals** with a live tracker, and an ending card with a finish code.
+
+Art is drawn in code — the only image files are `assets/game/junior-face.webp` and
+`assets/game/junior-poster.webp`, both cropped from promotional posters supplied by the channel.
+Voice lines use the device's own speech engine (`ne-NP` where installed); drop real clips into
+`assets/game/voice/` named `masu.mp3`, `rago.mp3`, `momo.mp3`, `wow.mp3`, `bye.mp3`,
+`chore.mp3`, `dance.mp3`, `gun.mp3` and the game plays those instead.
 
 It is a tribute, not an official product, and the page says so.
 
