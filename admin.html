@@ -244,7 +244,7 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       <label class="f">
         <span>Choose a passcode</span>
         <input id="gatePin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="At least 6 characters">
-        <small>You type this every time you open Studio. It encrypts the token on this phone — without it the token cannot be read, even by someone holding the unlocked phone.</small>
+        <small id="pinHint">You type this every time you open Studio. It encrypts the token on this phone — 12 random characters beat a clever-looking word.</small>
       </label>
       <label class="f">
         <span>Repeat the passcode</span>
@@ -1401,6 +1401,24 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
     });
   }
 
+  /* nudge away from passcodes that are really just the owner's public details */
+  function pinWeakness(pin) {
+    var p = String(pin || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!pin) return "";
+    if (pin.length < 8) return "short";
+    if (/^\d+$/.test(pin)) return "digits";
+    if (/sarthak|nepal|bhaktapur|sarthakdev/.test(p) || /9849/.test(p)) return "personal";
+    return "";
+  }
+  function pinAdvice(pin) {
+    var w = pinWeakness(pin);
+    if (w === "short") return "Use at least 8 characters.";
+    if (w === "digits") return "Numbers only is easy to guess — add a word.";
+    if (w === "personal") return "That contains your name or phone number, which are public on your site.";
+    if (!pin) return "You type this every time you open Studio. It encrypts the token on this phone — 12 random characters beat a clever-looking word.";
+    return "Good. Nothing on this phone can be decrypted without it.";
+  }
+
   function gateSubmit() {
     var msg = $("#gateMsg");
     if (!sessionToken) {
@@ -1410,8 +1428,11 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
     }
     var pin = ($("#gatePin").value || "").trim();
     var pin2 = ($("#gatePin2").value || "").trim();
-    if (pin.length < 6) { if (msg) msg.textContent = "Use at least 6 characters."; return; }
+    if (pin.length < 8) { if (msg) msg.textContent = "Use at least 8 characters."; return; }
     if (pin !== pin2) { if (msg) msg.textContent = "The two passcodes do not match."; return; }
+    if (pinWeakness(pin)) {
+      if (!confirm(pinAdvice(pin) + "\n\nUse it anyway? You can change it later in Settings → Security.")) return;
+    }
     if (!crypto || !crypto.subtle) { if (msg) msg.textContent = "This browser cannot encrypt — open the page over https."; return; }
     if (msg) msg.textContent = "Checking the token…";
     var fresh = sessionToken;
@@ -1453,6 +1474,17 @@ main { padding: 1rem 1rem calc(var(--bar) + env(safe-area-inset-bottom,0px) + 6r
       }
     });
   }
+
+  (function () {
+    var pin = $("#gatePin"), hint = $("#pinHint");
+    if (!pin || !hint) return;
+    var base = hint.textContent;
+    pin.addEventListener("input", function () {
+      var v = pin.value || "";
+      hint.textContent = v ? pinAdvice(v) : base;
+      hint.style.color = pinWeakness(v) ? "var(--warn)" : "";
+    });
+  })();
 
   $("#gateGo").addEventListener("click", gateSubmit);
   $("#lockGo").addEventListener("click", unlockSubmit);
