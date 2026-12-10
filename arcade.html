@@ -2572,6 +2572,7 @@ function updateBike(dt) {
     player.pos.copy(BIKE.pos);
     player.yaw = BIKE.yaw;
     A.bike(clamp(Math.abs(BIKE.speed) / 18, 0, 1), true);
+    BIKE.audioOn = true;
     if (wheels) wheels.forEach(function (w) { w.rotation.x += BIKE.speed * dt * 3; });
     BIKE.mesh.rotation.z = -BIKE.steer * clamp(BIKE.speed / 14, 0, 1) * 0.35;
     // run over pedestrians
@@ -2586,7 +2587,7 @@ function updateBike(dt) {
       }
     }
   } else {
-    A.bike(0, false);
+    if (player.riding !== BIKE.audioOn) { A.bike(0, false); BIKE.audioOn = false; }
     BIKE.mesh.rotation.z = 0;
   }
   BIKE.mesh.position.copy(BIKE.pos);
@@ -3470,8 +3471,10 @@ function buildGlider() {
     ]);
     g.add(new THREE.Line(line, new THREE.LineBasicMaterial({ color: 0x222831 })));
   }
-  var pilot = new THREE.Mesh(new THREE.CapsuleGeometry ? new THREE.CapsuleGeometry(0.18, 0.5, 4, 8)
-    : new THREE.SphereGeometry(0.3, 8, 6), new THREE.MeshStandardMaterial({ color: 0x2b2f39 }));
+  var pilotGeo = THREE.CapsuleGeometry
+    ? new THREE.CapsuleGeometry(0.18, 0.5, 4, 8)
+    : new THREE.SphereGeometry(0.3, 8, 6);
+  var pilot = new THREE.Mesh(pilotGeo, new THREE.MeshStandardMaterial({ color: 0x2b2f39 }));
   pilot.position.y = -2.9;
   g.add(pilot);
   g.position.set(-40, 62, 90);
