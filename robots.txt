@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin.html
 Disallow: /admin.webmanifest
+Disallow: /arcade.html
 
 # The editor is already noindex and token-gated; this just keeps crawlers out.

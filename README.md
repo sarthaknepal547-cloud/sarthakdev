@@ -190,6 +190,21 @@ without handing the site to a third party.
 - There is no server, so there is no password login. The token *is* the login, and it is
   stored only on the device it was pasted into.
 
+### The unlisted game
+
+`/arcade.html` is a fan-made life sim — *MR JUNIOR: Lakeside Life* — built as a surprise
+for the Nepali streamer Mr Junior (Pokhara, Rago Gang, 800K+ subscribers). It is deliberately
+**unlinked** from the site and `noindex`: the only way in is the URL.
+
+The whole game is one file: a 2600×1700 open map of Lakeside, procedural day/night, a player
+with gravity-based jump physics and AABB collisions, eight tracked goals, three minigames (aim
+trainer, dance battle, live chat storm), a procedural WebAudio soundtrack, touch controls, and
+a save in `localStorage`. Art is drawn in code — the only files it loads are
+`assets/game/junior-face.webp` and `assets/game/junior-poster.webp`, both cropped from
+promotional posters supplied by the channel.
+
+It is a tribute, not an official product, and the page says so.
+
 ### How it fits together
 
 | File | Purpose |
