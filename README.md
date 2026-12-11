@@ -206,14 +206,19 @@ draws it, and everything else is code: textures are generated on a canvas at loa
 assembled from primitives, and sound is synthesised with WebAudio.
 
 - **Move** with WASD or the thumbstick, **left click / PUNCH** to swing, **Space** to jump,
-  **Shift** to run, **E** to interact, **R** to reload, **G** to holster, **Q** to call the crew,
-  **M** for the map, **Esc** to pause.
+  **Shift** to run, **E** to interact (doors, counters, people), **F** to get on or off a ride,
+  **R** to reload, **G** to draw or holster the pistol, **right click** to bring up the scope and
+  zoom in, **Q** to call the crew, **M** for the map, **Esc** to pause.
 - **The radar** sits bottom-left: hill shading and contour lines, the road, the squares and pond,
   golden landmark diamonds and every neighbour, animal and vehicle around you — turning with
   your heading, north marked on the rim.
 - **Sarthak's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
   feed the dog and watch the VOD. Chores pay rupees and reset each morning.
-- **Scooter, bicycle, car and a little aeroplane** — throttle, gears, a horn, and E to step off.
+- **Scooter, bicycle, car and a little aeroplane** — walk right up to one (the prompt only offers
+  a ride from arm's length, so it never steals the door or the neighbour), then **F** to get on,
+  **F** again to step off. Throttle, gears and a horn on top.
+- **The pistol lives in his pocket** from the first minute — no counter to queue at. Aim through
+  the round scope (right click), squeeze, and the cans at the range are still the best target.
 - **Pistol** at the range — shoot the cans, reload, and try not to hit the neighbours.
 - **The squad** idles at their home base in the square. **Q** calls them over and they follow
   Sarthak passively — they never start a fight, never touch a bystander. Punch someone and
@@ -221,7 +226,9 @@ assembled from primitives, and sound is synthesised with WebAudio.
   knocked out or back off. **Q** again sends the crew home and they stand down at once.
 - **Local craft**: throw a pot at the wheel, ring the temple bell, buy juju dhau and momos.
 - **People** everywhere: neighbours with their own errands, cows on the verge, dogs that follow
-  you, chickens that scatter, scooters on the road and a paraglider over the hills.
+  you, chickens that scatter, scooters on the road and a paraglider over the hills. Everyone —
+  Sarthak included — is built from rounded geometry (tapered limbs, sloping shoulders) rather
+  than stacked boxes.
 - **Day and night**: a full cycle with a moving sun, glowing windows, street lamps and stars.
 - **Ten goals** with a live tracker, and an ending card with a finish code.
 

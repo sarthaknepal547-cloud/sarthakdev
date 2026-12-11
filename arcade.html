@@ -83,6 +83,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 #cross:before{left:9px;top:0;width:2px;height:20px}
 #cross:after{top:9px;left:0;height:2px;width:20px}
 #cross.on{opacity:.85}
+/* ---------- scope ---------- */
+#scope{position:fixed;inset:0;z-index:17;pointer-events:none;display:none}
+#scope.on{display:block}
+#scope .ring{position:absolute;left:50%;top:50%;width:min(80vh,80vw);height:min(80vh,80vw);
+  transform:translate(-50%,-50%);border-radius:50%;
+  box-shadow:0 0 0 200vmax rgba(3,5,10,.94), inset 0 0 46px rgba(0,0,0,.72), 0 0 0 2px rgba(0,0,0,.92), 0 0 0 3px rgba(120,140,170,.22)}
+#scope .ring i{position:absolute;background:rgba(228,240,255,.55)}
+#scope .ring i.h{left:6%;right:6%;top:50%;height:1px;margin-top:-.5px}
+#scope .ring i.v{top:6%;bottom:6%;left:50%;width:1px;margin-left:-.5px}
+#scope .ring b{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;
+  background:#e8453c;box-shadow:0 0 6px rgba(232,69,60,.9)}
+#scope .ring u{position:absolute;left:50%;top:50%;width:44%;height:1px;background:linear-gradient(90deg,rgba(228,240,255,.5),transparent)}
+#scope .ring u.b{transform:rotate(180deg)}
+#scope .tag{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-size:9px;letter-spacing:.22em;color:rgba(200,214,235,.55)}
 
 /* ---------- minimap ---------- */
 #mapWrap{position:fixed;left:10px;bottom:calc(10px + var(--safe-b));width:110px;height:110px;z-index:19;
@@ -200,6 +214,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 <div id="vignette"></div>
 <div id="fade"></div>
 <div id="cross"></div>
+<div id="scope"><div class="ring"><i class="h"></i><i class="v"></i><u></u><u class="b"></u><b></b></div><div class="tag">HOLD RIGHT CLICK · SCOPE</div></div>
 <div id="toast" class="glass"></div>
 <div id="subs" class="glass"></div>
 <div id="speech"></div>
@@ -221,6 +236,8 @@ h1 em{font-style:normal;color:var(--crimson)}
     <button class="tb" data-act="gun"><span>🔫</span>GUN</button>
     <button class="tb" data-act="crew" id="crewBtn"><span>🤝</span>CREW</button>
     <button class="tb" data-act="map" id="mapBtn"><span>🗺</span>MAP</button>
+    <button class="tb" data-act="ride" id="rideBtn" style="display:none"><span>🛵</span>RIDE</button>
+    <button class="tb" data-act="aim" id="aimBtn" style="display:none"><span>🎯</span>AIM</button>
     <button class="tb" data-act="horn" id="hornBtn" style="display:none"><span>📢</span>HORN</button>
     <button class="tb" data-act="gear" id="gearBtn" style="display:none"><span>⚙</span>GEAR <b id="gearNum">1</b></button>
   </div>
@@ -245,9 +262,10 @@ h1 em{font-style:normal;color:var(--crimson)}
     <div><b>W A S D</b> move</div>
     <div><b>Mouse</b> look</div>
     <div><b>Click</b> punch / shoot</div>
+    <div><b>Right click</b> scope in and aim</div>
     <div><b>Space</b> jump</div>
     <div><b>Shift</b> run</div>
-    <div><b>E</b> interact / ride</div>
+    <div><b>E</b> interact · <b>F</b> ride / step off</div>
     <div><b>R</b> reload</div>
     <div><b>M</b> map</div>
     <div><b>Esc</b> pause</div>
@@ -267,7 +285,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 <div id="pause" class="screen hide">
   <div class="card glass">
     <h1 style="font-size:22px">PAUSED</h1>
-    <div style="font-size:11.5px;color:#aab5c9;line-height:1.6">WASD move · left click punch · E interact / ride · Space jump · Shift run<br>H horn · [ ] gears · G pistol · M map · Q crew</div>
+    <div style="font-size:11.5px;color:#aab5c9;line-height:1.6">WASD move · left click punch · E interact · F ride / step off · Space jump · Shift run<br>H horn · [ ] gears · G pistol · RMB scope · M map · Q crew</div>
     <button class="btn" id="resumeBtn">RESUME</button>
     <button class="btn ghost" id="saveBtn">SAVE NOW</button>
     <button class="btn ghost" id="qualityBtn">GRAPHICS: HIGH</button>
@@ -353,7 +371,7 @@ var DEFAULTS = {
   money: 12000, subs: 800000, hype: 0, hp: 100, energy: 100,
   day: 1, tod: 7.4,
   chores: 0, momos: 0, punches: 0, cans: 0, rides: 0,
-  gun: false, ammo: 12, bikeOwn: true,
+  gun: true, ammo: 12, gunOut: false, bikeOwn: true,
   quests: {}, done: false, playtime: 0,
   pos: { x: -59, z: -8 }, face: 0,
   best: 0, dances: 0, questCount: 0
@@ -386,8 +404,8 @@ var D = {
   subs: $("#subsNum"), clock: $("#clock"), hype: $("#hypeNum"),
   quests: $("#quests"), questBtn: $("#questBtn"), questCount: $("#questCount"),
   prompt: $("#prompt"), promptText: $("#promptText"), toast: $("#toast"),
-  subsPop: $("#subs"), speech: $("#speech"), cross: $("#cross"), map: $("#map"),
-  mapWrap: $("#mapWrap"), mapBtn: $("#mapBtn"), touch: $("#touch"), stickBase: $("#stickBase"), fade: $("#fade"),
+  subsPop: $("#subs"), speech: $("#speech"), cross: $("#cross"), scope: $("#scope"), map: $("#map"),
+  mapWrap: $("#mapWrap"), mapBtn: $("#mapBtn"), rideBtn: $("#rideBtn"), aimBtn: $("#aimBtn"), touch: $("#touch"), stickBase: $("#stickBase"), fade: $("#fade"),
   stickKnob: $("#stickKnob"), stickZone: $("#stickZone"), lookPad: $("#lookPad"),
   start: $("#start"), pause: $("#pause"), end: $("#end"), dance: $("#dance"),
   lanes: $("#lanes"), danceScore: $("#danceScore"), danceCombo: $("#danceCombo"),
@@ -1448,33 +1466,39 @@ function makeHuman(o) {
   var eyeC = [0.06, 0.06, 0.07];
 
   function T(x, y, z) { return new THREE.Matrix4().makeTranslation(x, y, z); }
+  function TS(x, y, z, sx, sy, sz) {
+    var m = new THREE.Matrix4().makeScale(sx, sy, sz === undefined ? sx : sz);
+    m.setPosition(x, y, z);
+    return m;
+  }
 
-  /* one merged body: torso, hips, neck, head, hair, eyes, cap, bag */
+  /* one merged body — rounded torso, sloping shoulders, turned head */
   var parts = [
-    { geo: new THREE.BoxGeometry(0.46, 0.62, 0.27), m: T(0, 1.18, 0), color: shirtC },
-    { geo: new THREE.BoxGeometry(0.42, 0.16, 0.25), m: T(0, 0.86, 0), color: pantC },
-    { geo: new THREE.CylinderGeometry(0.07, 0.08, 0.1, 6), m: T(0, 1.52, 0), color: skinC },
-    { geo: new THREE.SphereGeometry(0.145, 14, 12), m: new THREE.Matrix4().makeScale(1, 1.08, 1).setPosition(0, 1.66, 0), color: skinC },
-    { geo: new THREE.SphereGeometry(0.152, 14, 10, 0, 6.284, 0, 1.15), m: T(0, 1.672, 0), color: hairC },
-    { geo: new THREE.SphereGeometry(0.022, 8, 6), m: T(-0.055, 1.675, 0.132), color: eyeC },
-    { geo: new THREE.SphereGeometry(0.022, 8, 6), m: T(0.055, 1.675, 0.132), color: eyeC }
+    { geo: new THREE.CylinderGeometry(0.185, 0.205, 0.62, 10), m: TS(0, 1.18, 0, 1, 1, 0.74), color: shirtC },
+    { geo: new THREE.SphereGeometry(0.2, 10, 6), m: TS(0, 1.46, 0, 1, 0.56, 0.76), color: shirtC },
+    { geo: new THREE.CylinderGeometry(0.198, 0.186, 0.19, 10), m: TS(0, 0.88, 0, 1, 1, 0.8), color: pantC },
+    { geo: new THREE.CylinderGeometry(0.062, 0.075, 0.13, 6), m: T(0, 1.53, 0), color: skinC },
+    { geo: new THREE.SphereGeometry(0.145, 10, 8), m: new THREE.Matrix4().makeScale(1, 1.08, 1).setPosition(0, 1.66, 0), color: skinC },
+    { geo: new THREE.SphereGeometry(0.152, 10, 8, 0, 6.284, 0, 1.15), m: T(0, 1.672, 0), color: hairC },
+    { geo: new THREE.SphereGeometry(0.022, 6, 4), m: T(-0.055, 1.675, 0.132), color: eyeC },
+    { geo: new THREE.SphereGeometry(0.022, 6, 4), m: T(0.055, 1.675, 0.132), color: eyeC }
   ];
   if (o.cap) {
     var capC = colOf(o.cap);
-    parts.push({ geo: new THREE.CylinderGeometry(0.155, 0.155, 0.09, 12), m: T(0, 1.775, 0), color: capC });
+    parts.push({ geo: new THREE.CylinderGeometry(0.155, 0.155, 0.09, 10), m: T(0, 1.775, 0), color: capC });
     parts.push({ geo: new THREE.BoxGeometry(0.24, 0.03, 0.14), m: T(0, 1.74, 0.15), color: capC });
   }
   if (o.bag) {
-    parts.push({ geo: new THREE.BoxGeometry(0.34, 0.4, 0.18), m: T(0, 1.2, -0.24), color: colOf(0x2e3b52) });
+    parts.push({ geo: new THREE.BoxGeometry(0.32, 0.36, 0.16), m: T(0, 1.2, -0.23), color: colOf(0x2e3b52) });
   }
   if (o.longHair) {
-    parts.push({ geo: new THREE.BoxGeometry(0.3, 0.46, 0.15), m: T(0, 1.55, -0.1), color: hairC });
-    parts.push({ geo: new THREE.BoxGeometry(0.09, 0.34, 0.12), m: T(-0.14, 1.6, 0.0), color: hairC });
-    parts.push({ geo: new THREE.BoxGeometry(0.09, 0.34, 0.12), m: T(0.14, 1.6, 0.0), color: hairC });
+    parts.push({ geo: new THREE.CylinderGeometry(0.13, 0.1, 0.44, 8), m: TS(0, 1.56, -0.09, 1, 1, 0.55), color: hairC });
+    parts.push({ geo: new THREE.CylinderGeometry(0.042, 0.05, 0.34, 6), m: T(-0.135, 1.6, 0.01), color: hairC });
+    parts.push({ geo: new THREE.CylinderGeometry(0.042, 0.05, 0.34, 6), m: T(0.135, 1.6, 0.01), color: hairC });
   }
   if (o.dress) {
-    parts.push({ geo: new THREE.BoxGeometry(0.5, 0.6, 0.36), m: T(0, 0.74, 0), color: colOf(o.dress) });
-    parts.push({ geo: new THREE.BoxGeometry(0.44, 0.16, 0.3), m: T(0, 1.06, 0), color: colOf(o.dress) });
+    parts.push({ geo: new THREE.CylinderGeometry(0.25, 0.34, 0.62, 10), m: TS(0, 0.74, 0, 1, 1, 0.88), color: colOf(o.dress) });
+    parts.push({ geo: new THREE.CylinderGeometry(0.2, 0.24, 0.2, 10), m: TS(0, 1.06, 0, 1, 1, 0.8), color: colOf(o.dress) });
   }
   var body = new THREE.Mesh(mergeGeos(parts, false), BODY_MAT);
   body.castShadow = true; body.receiveShadow = true;
@@ -1490,22 +1514,22 @@ function makeHuman(o) {
     g.add(p);
     return p;
   }
-  var legL = limb(-0.13, 0.86, 0, [
-    { geo: new THREE.BoxGeometry(0.17, 0.78, 0.19), m: T(0, -0.39, 0), color: pantC },
-    { geo: new THREE.BoxGeometry(0.19, 0.1, 0.28), m: T(0, -0.8, 0.04), color: shoeC }
-  ]);
-  var legR = limb(0.13, 0.86, 0, [
-    { geo: new THREE.BoxGeometry(0.17, 0.78, 0.19), m: T(0, -0.39, 0), color: pantC },
-    { geo: new THREE.BoxGeometry(0.19, 0.1, 0.28), m: T(0, -0.8, 0.04), color: shoeC }
-  ]);
-  var armL = limb(-0.31, 1.42, 0, [
-    { geo: new THREE.BoxGeometry(0.13, 0.62, 0.15), m: T(0, -0.29, 0), color: shirtC },
-    { geo: new THREE.BoxGeometry(0.14, 0.16, 0.16), m: T(0, -0.66, 0), color: skinC }
-  ]);
-  var armR = limb(0.31, 1.42, 0, [
-    { geo: new THREE.BoxGeometry(0.13, 0.62, 0.15), m: T(0, -0.29, 0), color: shirtC },
-    { geo: new THREE.BoxGeometry(0.14, 0.16, 0.16), m: T(0, -0.66, 0), color: skinC }
-  ]);
+  function armParts() {
+    return [
+      { geo: new THREE.CylinderGeometry(0.046, 0.058, 0.6, 7), m: T(0, -0.3, 0), color: shirtC },
+      { geo: new THREE.SphereGeometry(0.06, 6, 4), m: TS(0, -0.62, 0, 1, 1.1, 0.95), color: skinC }
+    ];
+  }
+  function legParts() {
+    return [
+      { geo: new THREE.CylinderGeometry(0.072, 0.088, 0.76, 7), m: T(0, -0.38, 0), color: pantC },
+      { geo: new THREE.SphereGeometry(0.1, 8, 5), m: TS(0, -0.79, 0.045, 0.9, 0.52, 1.5), color: shoeC }
+    ];
+  }
+  var legL = limb(-0.115, 0.86, 0, legParts());
+  var legR = limb(0.115, 0.86, 0, legParts());
+  var armL = limb(-0.285, 1.42, 0, armParts());
+  var armR = limb(0.285, 1.42, 0, armParts());
 
   var head = new THREE.Object3D();
   head.position.set(0, 1.66, 0);
@@ -2200,7 +2224,7 @@ function buildTown() {
     var bag = mesh(new THREE.BoxGeometry(2.6, 0.7, 0.7), std({ color: 0x8a7c5a, roughness: 1 }), 6 + sb, 0.35, -33.4);
     scene.add(bag);
   }
-  addInteract(6, -32.6, 3.4, "Take a pistol", takeGun);
+  addInteract(6, -32.6, 3.4, "Top up ammo", takeGun);
   addInteract(6, -38.6, 4, "Start the can round", startCanRound);
 
   /* ---- Momo Ghar ---- */
@@ -3075,6 +3099,7 @@ function bindInput() {
     KEYS[k] = true;
     if (k === "escape") togglePause();
     if (k === "e") tryInteract();
+    if (k === "f") toggleRide();
     if (k === " ") { e.preventDefault(); jump(); }
     if (k === "g") toggleGun();
     if (k === "r") reloadGun();
@@ -3197,6 +3222,8 @@ function bindInput() {
       else if (act === "gear") shiftGear(1);
       else if (act === "crew") { toggleSquad(); b.classList.toggle("on", SQUAD.mode === "follow" || SQUAD.mode === "engage"); }
       else if (act === "map") toggleMap();
+      else if (act === "ride") toggleRide();
+      else if (act === "aim") { aim(!player.aim); b.classList.toggle("on", player.aim); }
       else if (act === "run") { KEYS.shift = !KEYS.shift; b.classList.toggle("on", KEYS.shift); }
     }, { passive: false });
     b.addEventListener("mousedown", function (e) {
@@ -3209,6 +3236,8 @@ function bindInput() {
       else if (act === "gear") shiftGear(1);
       else if (act === "crew") { toggleSquad(); b.classList.toggle("on", SQUAD.mode === "follow" || SQUAD.mode === "engage"); }
       else if (act === "map") toggleMap();
+      else if (act === "ride") toggleRide();
+      else if (act === "aim") { aim(!player.aim); b.classList.toggle("on", player.aim); }
       else if (act === "run") { KEYS.shift = !KEYS.shift; b.classList.toggle("on", KEYS.shift); }
     });
   });
@@ -3457,7 +3486,14 @@ function jump() {
     A.jump();
   }
 }
-function aim(on) { player.aim = on; }
+function aim(on) {
+  if (on && !S.gun) { toast("No pistol — grab one at the range counter."); return; }
+  if (on && player.riding) return;
+  if (on && !player.gunOn) toggleGun();          // scoping brings the pistol up
+  player.aim = !!on;
+  if (D.scope) D.scope.classList.toggle("on", player.aim);
+  if (D.cross) D.cross.classList.toggle("on", player.gunOn && S.gun && !player.aim);
+}
 
 /* ---------------------------------------------------------------- 18. camera */
 var camTarget = new THREE.Vector3();
@@ -3466,8 +3502,18 @@ function updateCamera(dt) {
   focus.y += player.riding ? 1.55 : 1.45;
   camTarget.lerp(focus, 1 - Math.pow(0.0015, dt));
   var target = camTarget.clone();
+  var scoped = !!(player.aim && player.gunOn && !player.riding && !player.dead);
   var dist = player.riding ? 7.4 : camDist;
-  if (player.aim) dist = Math.max(2.2, dist * 0.42);
+  if (scoped) dist = 0.55;
+  else if (player.aim) dist = Math.max(2.2, dist * 0.42);
+  var wantFov = scoped ? 30 : BASE_FOV;
+  if (Math.abs(camera.fov - wantFov) > 0.15) {
+    camera.fov += (wantFov - camera.fov) * (1 - Math.pow(0.0004, dt));
+    if (Math.abs(camera.fov - wantFov) < 0.16) camera.fov = wantFov;
+    camera.updateProjectionMatrix();
+  }
+  if (player.rig && player.rig.g) player.rig.g.visible = !scoped;
+  if (D.scope) D.scope.classList.toggle("on", scoped);
   var pitch = camPitch + (player.riding ? 0.07 : 0);
   var off = new THREE.Vector3(
     Math.sin(camYaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(camYaw) * Math.cos(pitch)
@@ -3774,7 +3820,7 @@ function buildBike() {
 }
 function rideDef() { return RIDE_DEFS[BIKE.kind] || RIDE_DEFS.scooter; }
 function nearestVehicle() {
-  var best = null, bd = 25;
+  var best = null, bd = 60;
   for (var i = 0; i < VEHICLES.length; i++) {
     var v = VEHICLES[i];
     var d = dist2(player.pos.x, player.pos.z, v.mesh.position.x, v.mesh.position.z);
@@ -3795,13 +3841,20 @@ function mountVehicle(v) {
   A.bike(0, true);
   jrSay("bike", 3000);
   var d = rideDef();
-  toast("Riding the <b>" + d.label + "</b> · <b>W/S</b> throttle · <b>A/D</b> steer · <b>H</b> horn · <b>[ ]</b> gear · <b>E</b> step off");
+  toast("Riding the <b>" + d.label + "</b> · <b>W/S</b> throttle · <b>A/D</b> steer · <b>H</b> horn · <b>[ ]</b> gear · <b>F</b> step off");
   showRideBtns(true);
   updateHUD();
 }
 function toggleRide() {
+  if (!running || dance.on || player.inHouse) return;
   if (player.riding) { dismountBike(); return; }
-  mountVehicle(nearestVehicle());
+  var v = nearestVehicle();
+  if (!v) { toast("No ride nearby — the scooter is parked at home."); return; }
+  if (dist2(player.pos.x, player.pos.z, v.mesh.position.x, v.mesh.position.z) > RIDE_REACH) {
+    toast("Walk right up to the " + RIDE_DEFS[v.kind].label + " first.");
+    return;
+  }
+  mountVehicle(v);
 }
 function dismountBike() {
   if (BIKE.alt > 1.5) { toast("Land first — you are still in the air."); return; }
@@ -4533,7 +4586,7 @@ var QUESTS = [
   { id: "chores", text: "Finish 3 chores at home", pay: 1200, test: function () { return S.chores >= 3; } },
   { id: "momo", text: "Eat a plate of momos", pay: 300, test: function () { return S.momos >= 1; } },
   { id: "ride", text: "Ride the scooter down the road", pay: 600, test: function () { return S.rides >= 1; } },
-  { id: "gun", text: "Collect the pistol at the range", pay: 800, test: function () { return !!S.gun; } },
+  { id: "gun", text: "Take the pistol out with G", pay: 300, test: function () { return !!player.gunOn; } },
   { id: "cans", text: "Drop 5 cans at the range", pay: 1500, test: function () { return S.cans >= 5; } },
   { id: "dance", text: "Win a dance round on Durbar Square", pay: 2000, test: function () { return S.dances >= 1; } },
   { id: "hype", text: "Get hype up to 60", pay: 2500, test: function () { return S.hype >= 60; } },
@@ -4588,7 +4641,7 @@ function updateHUD() {
   D.subs.textContent = compact(S.subs);
   D.hype.textContent = "hype " + Math.round(S.hype);
   D.clock.textContent = hhmm(tod) + (S.gun ? "  🔫 " + S.ammo : "");
-  D.cross.classList.toggle("on", player.gunOn && S.gun);
+  D.cross.classList.toggle("on", player.gunOn && S.gun && !player.aim && !player.riding);
 }
 
 /* ---------------------------------------------------------------- 27. minimap */
@@ -4754,42 +4807,43 @@ function drawMap() {
 }
 
 /* ---------------------------------------------------------------- 28. interactions */
-var nearInteract = null, nearNPC = null;
+var nearInteract = null, nearNPC = null, nearVehicle = null;
+var RIDE_REACH = 2.6;                    // metres — you have to be standing beside it
 function findNear() {
-  nearInteract = null; nearNPC = null;
-  var best = 1e9;
+  nearInteract = null; nearNPC = null; nearVehicle = null;
   if (player.riding) {
-    nearInteract = { x: player.pos.x, z: player.pos.z, label: BIKE.alt > 1.5 ? "Land to step off" : "Step off the " + rideDef().label, fn: dismountBike };
-    D.prompt.style.display = "block";
-    D.promptText.textContent = nearInteract.label;
-    D.prompt.querySelector("kbd").textContent = "E";
-    return;
-  }
-  var nv = nearestVehicle();
-  if (nv && dist2(player.pos.x, player.pos.z, nv.mesh.position.x, nv.mesh.position.z) < 20.25) {
-    nearInteract = { x: nv.mesh.position.x, z: nv.mesh.position.z, label: "Ride the " + RIDE_DEFS[nv.kind].label, fn: function () { mountVehicle(nv); } };
-    D.prompt.style.display = "block";
-    D.promptText.textContent = nearInteract.label;
-    D.prompt.querySelector("kbd").textContent = "E";
-    return;
-  }
-  for (var i = 0; i < INTERACTS.length; i++) {
-    var it = INTERACTS[i];
-    var d = dist2(it.x, it.z, player.pos.x, player.pos.z);
-    if (d < it.r && d < best) { best = d; nearInteract = it; }
-  }
-  if (!nearInteract) {
-    var all = NPCS.concat(GANG), bd = 1e9;
-    for (var j = 0; j < all.length; j++) {
-      var n = all[j];
-      if (n.down) continue;
-      var dn = n.pos.distanceTo(player.pos);
-      if (dn < 3.4 && dn < bd) { bd = dn; nearNPC = n; }
+    nearInteract = {
+      x: player.pos.x, z: player.pos.z, key: "F",
+      label: BIKE.alt > 1.5 ? "Land, then F to step off" : "Step off the " + rideDef().label,
+      fn: dismountBike
+    };
+  } else {
+    var best = 1e9;
+    for (var i = 0; i < INTERACTS.length; i++) {
+      var it = INTERACTS[i];
+      var d = dist2(it.x, it.z, player.pos.x, player.pos.z);
+      if (d < it.r && d < best) { best = d; nearInteract = it; }
+    }
+    if (!nearInteract) {
+      var all = NPCS.concat(GANG), bd = 1e9;
+      for (var j = 0; j < all.length; j++) {
+        var n = all[j];
+        if (n.down) continue;
+        var dn = n.pos.distanceTo(player.pos);
+        if (dn < 3.2 && dn < bd) { bd = dn; nearNPC = n; }
+      }
+    }
+    /* a ride only offers itself when he is right beside it, and never
+       in place of a door, a counter or a person */
+    if (!nearInteract && !nearNPC) {
+      var nv = nearestVehicle();
+      if (nv && dist2(player.pos.x, player.pos.z, nv.mesh.position.x, nv.mesh.position.z) <= RIDE_REACH) nearVehicle = nv;
     }
   }
   var label = null, key = "E";
-  if (nearInteract) label = nearInteract.label;
+  if (nearInteract) { label = nearInteract.label; key = nearInteract.key || "E"; }
   else if (nearNPC) label = "Talk to " + nearNPC.name;
+  else if (nearVehicle) { label = "Ride the " + RIDE_DEFS[nearVehicle.kind].label; key = "F"; }
   if (label) {
     D.prompt.style.display = "block";
     D.promptText.textContent = label;
@@ -4797,6 +4851,8 @@ function findNear() {
   } else {
     D.prompt.style.display = "none";
   }
+  if (D.rideBtn) D.rideBtn.style.display = (nearVehicle || player.riding) ? "flex" : "none";
+  if (D.aimBtn) D.aimBtn.style.display = (player.gunOn && !player.riding) ? "flex" : "none";
 }
 function tryInteract() {
   if (!running || dance.on) return;
@@ -4892,30 +4948,27 @@ function chore(kind, label, x, z) {
 
 /* ---- gun ---- */
 function takeGun() {
-  if (S.gun) {
-    if (S.ammo < 12) { reloadGun(); return; }
-    toast("You already carry the pistol. Walk to the range and shoot the cans.");
-    return;
-  }
+  /* the pistol lives in his pocket from the first minute — the range
+     counter just keeps him topped up */
   S.gun = true;
   S.ammo = 12;
-  player.gunOn = true;
-  if (player.gun) player.gun.visible = true;
+  player.reloading = false;
+  if (!player.gunOn) { player.gunOn = true; if (player.gun) player.gun.visible = true; }
   A.reload();
-  toast("<span class='g'>Pistol taken.</span> Left click to shoot · <b>R</b> to reload · <b>G</b> to holster");
+  toast("<span class='g'>Ammo topped up.</span> Left click to shoot · hold <b>right click</b> to scope · <b>R</b> reload · <b>G</b> holster");
   jrSay("gun", 1500);
   quest();
   updateHUD();
   writeSave();
 }
 function toggleGun() {
-  if (!S.gun) { toast("Find a pistol at the range first."); return; }
+  if (!S.gun) { toast("No pistol — grab one at the range counter."); return; }
   player.gunOn = !player.gunOn;
   if (player.gun) player.gun.visible = player.gunOn;
   toast(player.gunOn ? "Pistol out." : "Pistol holstered — fists only.");
 }
 function startCanRound() {
-  if (!S.gun) { toast("Take a pistol from the counter first."); return; }
+  if (!S.gun) { toast("No pistol yet — the range counter hands one out."); return; }
   spawnCans();
   toast("Round live. Shoot the cans. <span class='g'>Rs per can.</span>");
 }
@@ -5440,9 +5493,10 @@ function resize() {
     renderer.setSize(w, h, false);
   }
   camera.aspect = w / h;
-  camera.fov = (w / h < 0.9) ? 74 : 62;
-  camera.updateProjectionMatrix();
+  BASE_FOV = (w / h < 0.9) ? 74 : 62;
+  if (typeof player === "undefined" || !player.aim) { camera.fov = BASE_FOV; camera.updateProjectionMatrix(); }
 }
+var BASE_FOV = 62;
 var resizeT = 0;
 function queueResize() {
   clearTimeout(resizeT);
