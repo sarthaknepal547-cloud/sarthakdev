@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="description" content="Siddharth in Bhaktapur — an open world of Newari courtyards, temples and Himalayan hills.">
-<title>SIDDHARTH — Bhaktapur Life 3D</title>
+<meta name="description" content="Sarthak in Bhaktapur — an open world of Newari courtyards, temples and Himalayan hills.">
+<title>SARTHAK — Bhaktapur Life 3D</title>
 <link rel="icon" href="icon.svg">
 <style>
 :root{
@@ -237,9 +237,9 @@ h1 em{font-style:normal;color:var(--crimson)}
 <!-- ============ start ============ -->
 <div id="start" class="screen">
   <div class="sub">Bhaktapur · Durbar Square</div>
-  <h1>SID<em>DHARTH</em></h1>
+  <h1>SAR<em>THAK</em></h1>
   <div class="sub" style="color:#c6d0e2;letter-spacing:.18em">BHAKTAPUR LIFE</div>
-  <div class="blurb">Siddharth's own Bhaktapur. Brick lanes and carved windows, Nyatapola rising over the square, pottery drying in the sun, juju dhau in the shops. Ride out past the temples and up to the hills, where Dharahara and the Himalaya sit on the skyline.</div>
+  <div class="blurb">Sarthak's own Bhaktapur. Brick lanes and carved windows, Nyatapola rising over the square, pottery drying in the sun, juju dhau in the shops. Ride out past the temples and up to the hills, where Dharahara and the Himalaya sit on the skyline.</div>
   <button class="btn" id="playBtn">TAP TO PLAY</button>
   <div class="keys">
     <div><b>W A S D</b> move</div>
@@ -282,7 +282,7 @@ h1 em{font-style:normal;color:var(--crimson)}
   <div class="sub">DAY <span id="endDays">1</span> · BHAKTAPUR CREW</div>
   <h1>BHAKTAPUR <em>LEGEND</em></h1>
   <div class="blurb" id="endBlurb"></div>
-  <div class="code" id="finishCode">SI-BHAKTAPUR-000000</div>
+  <div class="code" id="finishCode">SA-BHAKTAPUR-000000</div>
   <button class="btn" id="endPlay">KEEP PLAYING</button>
 </div>
 
@@ -292,7 +292,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 <script src="assets/game/three.min.js"></script>
 <script>
 /* =====================================================================
-   SIDDHARTH — BHAKTAPUR LIFE 3D
+   SARTHAK — BHAKTAPUR LIFE 3D
    An open-world life sim set in Bhaktapur, Nepal. Unlisted.
    Built on three.js (MIT) — see assets/game/three.LICENSE.txt
    ===================================================================== */
@@ -662,7 +662,7 @@ var VOICE = (function () {
 var speechT = 0;
 function showSpeech(text, who) {
   if (!D.speech) return;
-  D.speech.innerHTML = text + "<small>" + (who || "SIDDHARTH") + "</small>";
+  D.speech.innerHTML = text + "<small>" + (who || "SARTHAK") + "</small>";
   D.speech.style.display = "block";
   clearTimeout(speechT);
   speechT = setTimeout(function () { D.speech.style.display = "none"; }, 3200);
@@ -702,8 +702,8 @@ function jrSay(kind, gap) {
   // a recorded line is always the *first* line of the set, so text and audio never disagree
   var haveClip = VOICE.hasClip(kind) && (arr.length === 1 || Math.random() < 0.62);
   var line = haveClip ? arr[0] : pick(arr);
-  if (haveClip) { showSpeech(line[0], "SIDDHARTH"); VOICE.clip(kind); return; }
-  VOICE.speak(VOICE.hasNe() ? line[0] : line[1], { gap: gap || 1400, who: "SIDDHARTH" });
+  if (haveClip) { showSpeech(line[0], "SARTHAK"); VOICE.clip(kind); return; }
+  VOICE.speak(VOICE.hasNe() ? line[0] : line[1], { gap: gap || 1400, who: "SARTHAK" });
 }
 
 /* ---------------------------------------------------------------- 6. textures */
@@ -1285,7 +1285,7 @@ function house(o) {
   roof.position.y = h;
   g.add(roof);
 
-  // door — Siddharth's own front door swings open when he goes in
+  // door — Sarthak's own front door swings open when he goes in
   var frame = mesh(new THREE.BoxGeometry(1.5, 2.4, 0.1), MAT.darkMetal, 0, 1.2, d / 2 + 0.05);
   g.add(frame);
   if (o.doorSwing) {
@@ -2138,7 +2138,7 @@ function fadeSwap(fn) {
 
 
 function buildTown() {
-  /* ---- Siddharth's house ---- */
+  /* ---- Sarthak's house ---- */
   house({ x: -58, z: -18, w: 11, d: 10, h: 5.4, two: true, wall: MAT.wallPink, roof: MAT.roofRust, balcony: true, rh: 2.2, doorSwing: true });
   BUILDINGS.home = { x: -58, z: -18, door: { x: -58, z: -12.4 } };
   addInteract(-58, -11.6, 3.2, "Enter your home", enterHome, { key: "E" });
@@ -2151,7 +2151,7 @@ function buildTown() {
   }
   // nameplate
   var nm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6),
-    new THREE.MeshStandardMaterial({ map: texSign("SIDDHARTH", "#3a1d16", "#f3c65a"), roughness: 0.7 }));
+    new THREE.MeshStandardMaterial({ map: texSign("SARTHAK", "#3a1d16", "#f3c65a"), roughness: 0.7 }));
   nm.position.set(-58, 2.9, -12.8);
   scene.add(nm);
 
@@ -4159,8 +4159,8 @@ function hurtPlayer(dmg, dir) {
 
 /* ---------------------------------------------------------------- 22b. the squad */
 /* Kiran, Sanjay and Bikram hang around the square. `Q` calls them in; from then on
-   they walk passively with Siddharth and never swing first. The only thing that
-   starts a brawl is Siddharth hitting somebody — then all three pile onto that one
+   they walk passively with Sarthak and never swing first. The only thing that
+   starts a brawl is Sarthak hitting somebody — then all three pile onto that one
    person until he goes down, and nobody else is touched. `Q` again sends them home. */
 var SQUAD = {
   mode: "home",              // home | follow | engage | return
@@ -5251,7 +5251,7 @@ function finishGame() {
   D.endDays.textContent = S.day;
   D.endBlurb.innerHTML = "You did the rounds: punched a local, rode the scooter, cooked at home, shot the cans at the range, danced on Durbar Square and passed <b>" +
     compact(S.subs) + "</b> subscribers. Bhaktapur is yours.";
-  D.finishCode.textContent = "SI-BHAKTAPUR-" + String(Math.floor(S.subs)).slice(0, 6);
+  D.finishCode.textContent = "SA-BHAKTAPUR-" + String(Math.floor(S.subs)).slice(0, 6);
   A.cash();
   jrSay("done", 200);
   if (document.exitPointerLock) document.exitPointerLock();

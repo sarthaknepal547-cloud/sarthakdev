@@ -192,7 +192,7 @@ without handing the site to a third party.
 
 ### The unlisted game
 
-`/arcade.html` is *SIDDHARTH — Bhaktapur Life 3D*: an open-world life sim set in Bhaktapur,
+`/arcade.html` is *SARTHAK — Bhaktapur Life 3D*: an open-world life sim set in Bhaktapur,
 Nepal. It is deliberately **unlinked** from the site and `noindex`: the only way in is the URL.
 
 It is a real 3D world, not a sprite map: Bhaktapur's brick lanes and carved windows, Durbar
@@ -211,12 +211,12 @@ assembled from primitives, and sound is synthesised with WebAudio.
 - **The radar** sits bottom-left: hill shading and contour lines, the road, the squares and pond,
   golden landmark diamonds and every neighbour, animal and vehicle around you — turning with
   your heading, north marked on the rim.
-- **Siddharth's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
+- **Sarthak's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
   feed the dog and watch the VOD. Chores pay rupees and reset each morning.
 - **Scooter, bicycle, car and a little aeroplane** — throttle, gears, a horn, and E to step off.
 - **Pistol** at the range — shoot the cans, reload, and try not to hit the neighbours.
 - **The squad** idles at their home base in the square. **Q** calls them over and they follow
-  Siddharth passively — they never start a fight, never touch a bystander. Punch someone and
+  Sarthak passively — they never start a fight, never touch a bystander. Punch someone and
   only *that* person becomes the target: a short, non-lethal brawl that ends when they are
   knocked out or back off. **Q** again sends the crew home and they stand down at once.
 - **Local craft**: throw a pot at the wheel, ring the temple bell, buy juju dhau and momos.
