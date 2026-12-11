@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
 <meta name="robots" content="noindex,nofollow,noarchive">
-<meta name="description" content="A fan-made open-world tribute to the Nepali streamer Mr Junior. Unlisted.">
-<title>MR JUNIOR — Lakeside Life 3D</title>
-<link rel="icon" href="assets/game/junior-face.webp">
+<meta name="description" content="Sarthak in Bhaktapur — an open world of Newari courtyards, temples and hills.">
+<title>SARTHAK — Bhaktapur Life 3D</title>
+<link rel="icon" href="icon.svg">
 <style>
 :root{
   --ink:#f6f2ea; --dim:#a9b3c9; --crimson:#e0473f; --crimson-d:#a32a26;
@@ -202,7 +202,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 <div id="speech"></div>
 <div id="prompt" class="glass"><kbd>E</kbd><span id="promptText">Interact</span></div>
 
-<div id="mapWrap"><canvas id="map" width="220" height="220"></canvas><div class="n">LAKESIDE</div></div>
+<div id="mapWrap"><canvas id="map" width="220" height="220"></canvas><div class="n">BHAKTAPUR</div></div>
 
 <!-- ============ touch ============ -->
 <div id="touch">
@@ -223,7 +223,7 @@ h1 em{font-style:normal;color:var(--crimson)}
 
 <!-- ============ dance minigame ============ -->
 <div id="dance">
-  <div class="top"><b>LAKESIDE DANCE BATTLE</b><i id="danceSub">tap the lane when the gold bar lands</i></div>
+  <div class="top"><b>DURBAR SQUARE DANCE BATTLE</b><i id="danceSub">tap the lane when the gold bar lands</i></div>
   <div class="score"><span id="danceTimer">0:30</span><b id="danceScore">0</b><i id="danceCombo">combo 0</i></div>
   <div id="lanes"></div>
   <div class="foot">1 2 3 4 / or tap a lane</div>
@@ -231,11 +231,10 @@ h1 em{font-style:normal;color:var(--crimson)}
 
 <!-- ============ start ============ -->
 <div id="start" class="screen">
-  <div class="poster"><img src="assets/game/junior-poster.webp" alt="Mr Junior" id="posterImg"></div>
-  <div class="sub">Pokhara · Lakeside</div>
-  <h1>MR <em>JUNIOR</em></h1>
-  <div class="sub" style="color:#c6d0e2;letter-spacing:.18em">LAKESIDE LIFE</div>
-  <div class="blurb">A fan-made open world of the Nepali streamer Mr Junior. Walk his street, ride the scooter, bicycle, car or the little aeroplane, then head up the hill to the old village — slate roofs, terraced fields, a pagoda, cows, goats, hens and a horse.</div>
+  <div class="sub">Bhaktapur · Durbar Square</div>
+  <h1>SAR<em>THAK</em></h1>
+  <div class="sub" style="color:#c6d0e2;letter-spacing:.18em">BHAKTAPUR LIFE</div>
+  <div class="blurb">Sarthak's own Bhaktapur. Brick lanes and carved windows, Nyatapola rising over the square, pottery drying in the sun, juju dhau in the shops. Ride out past the temples and up to the hills, where Dharahara and the Himalaya sit on the skyline.</div>
   <button class="btn" id="playBtn">TAP TO PLAY</button>
   <div class="keys">
     <div><b>W A S D</b> move</div>
@@ -248,13 +247,13 @@ h1 em{font-style:normal;color:var(--crimson)}
     <div><b>M</b> map</div>
     <div><b>Esc</b> pause</div>
     <div><b>H</b> horn · <b>[ ]</b> gears</div>
-    <div><b>Q</b> call the gang</div>
+    <div><b>Q</b> call the crew</div>
     <div><b>G</b> pistol out / away</div>
     <div><b>1-4</b> dance lanes</div>
-    <div><b>T</b> say the catchphrase</div>
+    <div><b>T</b> say something</div>
   </div>
   <div style="font-size:10px;color:#6d7891;max-width:380px;line-height:1.6">
-    Fan tribute · not affiliated with Mr Junior · unlisted page.
+    Unlisted build · Bhaktapur, Nepal.
     Voice lines run through your device's Nepali text-to-speech.
   </div>
 </div>
@@ -275,10 +274,10 @@ h1 em{font-style:normal;color:var(--crimson)}
 
 <!-- ============ end ============ -->
 <div id="end" class="screen hide">
-  <div class="sub">DAY <span id="endDays">1</span> · RAGO GANG</div>
-  <h1>LAKESIDE <em>LEGEND</em></h1>
+  <div class="sub">DAY <span id="endDays">1</span> · BHAKTAPUR GANG</div>
+  <h1>BHAKTAPUR <em>LEGEND</em></h1>
   <div class="blurb" id="endBlurb"></div>
-  <div class="code" id="finishCode">JR-LAKESIDE-000000</div>
+  <div class="code" id="finishCode">SA-BHAKTAPUR-000000</div>
   <button class="btn" id="endPlay">KEEP PLAYING</button>
 </div>
 
@@ -288,8 +287,8 @@ h1 em{font-style:normal;color:var(--crimson)}
 <script src="assets/game/three.min.js"></script>
 <script>
 /* =====================================================================
-   MR JUNIOR — LAKESIDE LIFE 3D
-   A fan-made tribute. Unlisted. Not affiliated.
+   SARTHAK — BHAKTAPUR LIFE 3D
+   An open-world life sim set in Bhaktapur, Nepal. Unlisted.
    Built on three.js (MIT) — see assets/game/three.LICENSE.txt
    ===================================================================== */
 (function () {
@@ -461,7 +460,7 @@ var A = (function () {
   function startAmbient() {
     if (!ctx || started) return;
     started = true;
-    // wind / far lake
+    // wind over the hills
     var s = ctx.createBufferSource();
     s.buffer = noiseBuffer(4); s.loop = true;
     var lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420;
@@ -502,6 +501,7 @@ var A = (function () {
     can: function () { tone(1200, 0.1, "square", 0.1, 2400); noise(0.12, 0.12, 2000, 800); },
     clap: function () { for (var i = 0; i < 9; i++) noise(0.06, 0.09, rnd(1200, 2600), 900, i * rnd(0.05, 0.12)); },
     bell: function () { tone(520, 0.7, "sine", 0.12, 520); tone(780, 0.7, "sine", 0.06, 780); },
+    clay: function () { noise(0.5, 0.09, 900, 260); tone(210, 0.25, "sine", 0.05, 160); },
     broom: function () { noise(0.3, 0.1, 1500, 500); },
     water: function () { noise(0.6, 0.12, 2000, 600); },
     bike: function (v, on) {
@@ -657,7 +657,7 @@ var VOICE = (function () {
 var speechT = 0;
 function showSpeech(text, who) {
   if (!D.speech) return;
-  D.speech.innerHTML = text + "<small>" + (who || "MR JUNIOR") + "</small>";
+  D.speech.innerHTML = text + "<small>" + (who || "SARTHAK") + "</small>";
   D.speech.style.display = "block";
   clearTimeout(speechT);
   speechT = setTimeout(function () { D.speech.style.display = "none"; }, 3200);
@@ -665,21 +665,21 @@ function showSpeech(text, who) {
 
 /* [ Nepali, roman fallback ] — the catchphrase first */
 var JR_LINES = {
-  masu: [["मासुको झ्याम्टा!", "Maasu ko jhyamtaa!"]],
+  masu: [["भक्तपुरको जुजु धौ!", "Bhaktapur ko juju dhau!"]],
   idle: [
-    ["आज त लेकसाइडमा जाम छ नि!", "Aaja ta Lakeside ma jaam chha ni!"],
-    ["रागो ग्याङ, कता हराएका सबै?", "Rago Gang, kata haraayeka sabai?"],
-    ["मासुको झ्याम्टा!", "Maasu ko jhyamtaa!"],
-    ["भोक लाग्यो, मोमो खान जाऊँ न।", "Bhok laagyo, momo khaana jaau na."],
-    ["आजको स्ट्रिममा धेरै रमाइलो हुनेछ।", "Aajako stream ma dherai ramailo hunechha."]
+    ["आज त दरबार स्क्वायरमा जाम छ नि!", "Aaja ta Durbar Square ma jaam chha ni!"],
+    ["भक्तपुर ग्याङ, कता हराएका सबै?", "Bhaktapur gang, kata haraayeka sabai?"],
+    ["जुजु धौ खान जाऊँ न!", "Juju dhau khaana jaau na!"],
+    ["भोक लाग्यो, भक्तपुरको मःम खान जाऊँ।", "Bhok laagyo, Bhaktapur ko momo khaana jaau."],
+    ["यो गल्लीमा कति पुरानो इतिहास छ।", "Yo galli ma kati purano itihas chha."]
   ],
   punch: [
     ["ओइ! किन हान्यौ?", "Oi! Kina haanyau?"],
-    ["मासुको झ्याम्टा!", "Maasu ko jhyamtaa!"],
+    ["भक्तपुर ग्याङ!", "Bhaktapur gang!"],
     ["ल हेर त, पञ्च! को हो यो?", "La her ta, panch! Ko ho yo?"]
   ],
   eat: [
-    ["आहा, मोमो! मासुको झ्याम्टा!", "Aahaa, momo! Maasu ko jhyamtaa!"],
+    ["आहा, मःम! जुजु धौ पनि!", "Aahaa, momo! Juju dhau pani!"],
     ["यो त स्वर्ग हो नि!", "Yo ta swarga ho ni!"]
   ],
   chore: [
@@ -687,18 +687,18 @@ var JR_LINES = {
     ["आमाले भन्थिन्, काम गर भनेर।", "Aamaale banthhin, kaam gara bhanera."]
   ],
   bike: [["स्कुटर स्टार्ट!", "Scooter start!"]],
-  gun: [["यो त imPACT को ट्रेनिङ हो।", "Yo ta imPACT ko training ho."]],
-  dance: [["रागो ग्याङ, नाच न!", "Rago Gang, naach na!"]],
+  gun: [["यो त रेन्जको ट्रेनिङ हो।", "Yo ta range ko training ho."]],
+  dance: [["भक्तपुर ग्याङ, नाच न!", "Bhaktapur gang, naach na!"]],
   money: [["राम्रो! पैसा आयो!", "Ramro! Paisa aayo!"]],
-  done: [["रागो ग्याङ! लेकसाइडको राजा म नै हुँ!", "Rago Gang! Lakeside ko raja mai hu!"]]
+  done: [["भक्तपुर ग्याङ! यो सहरको राजा म नै हुँ!", "Bhaktapur gang! Yo sahar ko raja mai hu!"]]
 };
 function jrSay(kind, gap) {
   var arr = JR_LINES[kind] || JR_LINES.idle;
   // a recorded line is always the *first* line of the set, so text and audio never disagree
   var haveClip = VOICE.hasClip(kind) && (arr.length === 1 || Math.random() < 0.62);
   var line = haveClip ? arr[0] : pick(arr);
-  if (haveClip) { showSpeech(line[0], "MR JUNIOR"); VOICE.clip(kind); return; }
-  VOICE.speak(VOICE.hasNe() ? line[0] : line[1], { gap: gap || 1400, who: "MR JUNIOR" });
+  if (haveClip) { showSpeech(line[0], "SARTHAK"); VOICE.clip(kind); return; }
+  VOICE.speak(VOICE.hasNe() ? line[0] : line[1], { gap: gap || 1400, who: "SARTHAK" });
 }
 
 /* ---------------------------------------------------------------- 6. textures */
@@ -1258,7 +1258,7 @@ function house(o) {
   roof.position.y = h;
   g.add(roof);
 
-  // door — his own front door swings open when he goes in
+  // door — Sarthak's own front door swings open when he goes in
   var frame = mesh(new THREE.BoxGeometry(1.5, 2.4, 0.1), MAT.darkMetal, 0, 1.2, d / 2 + 0.05);
   g.add(frame);
   if (o.doorSwing) {
@@ -1640,7 +1640,8 @@ function makeChicken() {
 }
 
 /* ---------------------------------------------------------------- 13. world */
-var WORLD = { ground: null, water: null, lakeZ: 62, interior: { x: 400, z: 0 } };
+var WORLD = { ground: null, water: null, interior: { x: 400, z: 0 } };
+var POND = { x: 8, z: 74, w: 52, d: 38 };   // Siddha Pokhari — the old brick pond in the middle of town
 var INTERACTS = [];
 var BUILDINGS = {};   // landmarks by key
 var LAMPS = [];
@@ -1663,7 +1664,7 @@ function buildGround() {
   scene.add(m);
   WORLD.ground = m;
 
-  // the road through Lakeside
+  // the old bazaar road through Bhaktapur
   var road = new THREE.PlaneGeometry(340, 11, 48, 2);
   road.rotateX(-Math.PI / 2);
   var rm = new THREE.Mesh(road, MAT.road);
@@ -1681,6 +1682,22 @@ function buildGround() {
     scene.add(s);
   });
 
+  // the highway on to Kathmandu
+  var road2 = new THREE.PlaneGeometry(200, 11, 30, 2);
+  road2.rotateX(-Math.PI / 2);
+  var rm2 = new THREE.Mesh(road2, MAT.road);
+  rm2.receiveShadow = true;
+  rm2.position.set(250, 0.05, 0);
+  scene.add(rm2);
+  [6.4, -6.4].forEach(function (z) {
+    var sw2 = new THREE.PlaneGeometry(200, 1.8, 30, 1);
+    sw2.rotateX(-Math.PI / 2);
+    var s2 = new THREE.Mesh(sw2, MAT.concrete);
+    s2.receiveShadow = true;
+    s2.position.set(250, 0.13, z);
+    scene.add(s2);
+  });
+
   // paved aprons in front of the shops
   [-13.2, 13.2].forEach(function (z) {
     var ap = new THREE.PlaneGeometry(340, 6.2, 48, 1);
@@ -1691,31 +1708,45 @@ function buildGround() {
     scene.add(a);
   });
 
-  // dirt path to the lake
-  var path = new THREE.PlaneGeometry(7, 46, 2, 12);
+  // dirt path down to the pond
+  var path = new THREE.PlaneGeometry(7, 26, 2, 8);
   path.rotateX(-Math.PI / 2);
   var pm = new THREE.Mesh(path, MAT.dirt);
   pm.receiveShadow = true;
-  pm.position.set(22, 0.11, 36);
+  pm.position.set(22, 0.11, 43);
   scene.add(pm);
 
-  // lake
-  var wg = new THREE.PlaneGeometry(900, 520, 60, 40);
+  // the pond itself — Siddha Pokhari, brick-rimmed and still
+  var wg = new THREE.PlaneGeometry(POND.w, POND.d, 26, 19);
   wg.rotateX(-Math.PI / 2);
   var wm = new THREE.Mesh(wg, MAT.water);
-  wm.position.set(0, 0.28, WORLD.lakeZ + 262);
+  wm.position.set(POND.x, 0.28, POND.z);
   wm.receiveShadow = false;
   scene.add(wm);
   WORLD.water = wm;
   WORLD.waterBase = wg.attributes.position.array.slice(0);
 
-  // shore sand
-  var sand = new THREE.PlaneGeometry(900, 10, 60, 1);
-  sand.rotateX(-Math.PI / 2);
-  var sm = new THREE.Mesh(sand, MAT.dirt);
-  sm.position.set(0, 0.02, WORLD.lakeZ - 5);
-  sm.receiveShadow = true;
-  scene.add(sm);
+  // brick paving all round the pond, then a low stone lip
+  var apron = new THREE.PlaneGeometry(POND.w + 14, POND.d + 14, 1, 1);
+  apron.rotateX(-Math.PI / 2);
+  var am = new THREE.Mesh(apron, MAT.brick);
+  am.position.set(POND.x, 0.07, POND.z);
+  am.receiveShadow = true;
+  scene.add(am);
+  var lipH = 0.55;
+  [[POND.x, POND.z - POND.d / 2 - 0.4, POND.w + 4, 0.9],
+   [POND.x, POND.z + POND.d / 2 + 0.4, POND.w + 4, 0.9],
+   [POND.x - POND.w / 2 - 0.4, POND.z, 0.9, POND.d + 2],
+   [POND.x + POND.w / 2 + 0.4, POND.z, 0.9, POND.d + 2]].forEach(function (r) {
+    var lip = mesh(new THREE.BoxGeometry(r[2], lipH, r[3]), MAT.stone, r[0], lipH / 2, r[1]);
+    scene.add(lip);
+  });
+  // stone steps down to the water on the north side (ghat)
+  for (var gs = 0; gs < 5; gs++) {
+    var st = mesh(new THREE.BoxGeometry(12 - gs * 1.6, 0.26, 1.1), MAT.stone,
+      POND.x, 0.14 + (4 - gs) * 0.22, POND.z - POND.d / 2 + 0.6 + gs * 1.0);
+    scene.add(st);
+  }
 }
 
 function buildMountains() {
@@ -1728,7 +1759,7 @@ function buildMountains() {
       h: rnd(55, 120), rad: rnd(95, 175)
     });
   }
-  // a second, closer ridge across the lake
+  // a second, closer ridge across the valley
   for (var j = 0; j < 12; j++) {
     specs.push({
       x: -430 + j * 80 + rnd(-20, 20), z: rnd(430, 530),
@@ -1757,7 +1788,7 @@ function buildMountains() {
 
 function buildTrees() {
   var trees = [];
-  // lakeside rows
+  // rows of trees along the old bazaar
   for (var x = -170; x < 180; x += rnd(16, 26)) {
     if (Math.abs(x - 20) < 12) continue;
     trees.push({ x: x + rnd(-4, 4), z: rnd(44, 54), s: rnd(1.0, 1.5), k: rint(1, 3) });
@@ -1924,7 +1955,7 @@ function buildStreetFurniture() {
     LAMPS.push(head);
     addCollider(lx, 7.8, 0.4, 0.4, "lamp");
   }
-  // benches, bins near the lake
+  // benches, bins near the pond
   for (var bx = -60; bx < 150; bx += 40) {
     benchAt(bx, 52);
   }
@@ -1997,14 +2028,9 @@ function fadeSwap(fn) {
   }, 250);
 }
 
-function posterTexture() {
-  var t = new THREE.TextureLoader().load("assets/game/junior-poster.webp");
-  t.encoding = THREE.sRGBEncoding;
-  return t;
-}
 
 function buildTown() {
-  /* ---- his house ---- */
+  /* ---- Sarthak's house ---- */
   house({ x: -58, z: -18, w: 11, d: 10, h: 5.4, two: true, wall: MAT.wallPink, roof: MAT.roofRust, balcony: true, rh: 2.2, doorSwing: true });
   BUILDINGS.home = { x: -58, z: -18, door: { x: -58, z: -12.4 } };
   addInteract(-58, -11.6, 3.2, "Enter your home", enterHome, { key: "E" });
@@ -2017,12 +2043,12 @@ function buildTown() {
   }
   // nameplate
   var nm = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.6),
-    new THREE.MeshStandardMaterial({ map: texSign("MR JUNIOR", "#1d1f26", "#f3c65a"), roughness: 0.7 }));
+    new THREE.MeshStandardMaterial({ map: texSign("SARTHAK", "#3a1d16", "#f3c65a"), roughness: 0.7 }));
   nm.position.set(-58, 2.9, -12.8);
   scene.add(nm);
 
-  /* ---- Backseat Gaming ---- */
-  house({ x: -26, z: -18, w: 12, d: 9, h: 4.6, wall: MAT.wallBlue, roof: MAT.roofGreen, sign: "BACKSEAT", signSub: "GAMING · POKHARA" });
+  /* ---- the little game parlour off the square ---- */
+  house({ x: -26, z: -18, w: 12, d: 9, h: 4.6, wall: MAT.wallBlue, roof: MAT.roofGreen, sign: "गेम पसल", signSub: "ARCADE · BHAKTAPUR" });
   BUILDINGS.backseat = { x: -26, z: -18 };
   for (var i = 0; i < 3; i++) {
     var cab = mesh(new THREE.BoxGeometry(0.9, 1.9, 0.7), std({ color: 0x22252e, roughness: 0.6 }), -30 + i * 3, 0.95, -12.8);
@@ -2031,15 +2057,15 @@ function buildTown() {
     scene.add(scr);
     addCollider(-30 + i * 3, -12.8, 1, 0.8, "cab");
   }
-  // poster on the arcade wall
-  var pst = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.5),
-    new THREE.MeshStandardMaterial({ map: posterTexture(), roughness: 0.85 }));
+  // a dhaka-print banner on the arcade wall
+  var pst = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3),
+    new THREE.MeshStandardMaterial({ map: texDhaka(), roughness: 0.85 }));
   pst.position.set(-20.2, 2.4, -12.93);
   scene.add(pst);
 
-  /* ---- imPACT HQ + range ---- */
-  house({ x: 6, z: -18, w: 13, d: 9, h: 4.4, wall: MAT.wallGreen, roof: MAT.roofBlue, sign: "imPACT", signSub: "ESPORTS · TRAINING" });
-  BUILDINGS.impact = { x: 6, z: -18 };
+  /* ---- the range ---- */
+  house({ x: 6, z: -18, w: 13, d: 9, h: 4.4, wall: MAT.wallGreen, roof: MAT.roofBlue, sign: "रेन्ज", signSub: "TARGET PRACTICE · BHAKTAPUR" });
+  BUILDINGS.range = { x: 6, z: -18 };
   // range canopy
   var cg = new THREE.Group();
   cg.position.set(6, 0, -38);
@@ -2070,7 +2096,7 @@ function buildTown() {
   addInteract(6, -38.6, 4, "Start the can round", startCanRound);
 
   /* ---- Momo Ghar ---- */
-  house({ x: 36, z: -18, w: 10, d: 8, h: 3.9, wall: MAT.wall, roof: MAT.roofRust, sign: "मोमो घर", signSub: "SINCE 1998 · LAKESIDE" });
+  house({ x: 36, z: -18, w: 10, d: 8, h: 3.9, wall: MAT.wall, roof: MAT.roofRust, sign: "मोमो घर", signSub: "SINCE 1998 · DURBAR SQUARE" });
   BUILDINGS.momo = { x: 36, z: -18 };
   // street stall
   var stall = new THREE.Group();
@@ -2094,7 +2120,7 @@ function buildTown() {
   house({ x: -16, z: 18, w: 10, d: 8, h: 4.2, wall: MAT.wallBlue, roof: MAT.roofRust, sign: "स्टेसनरी", signSub: "BOOKS & COPIES" });
   house({ x: 14, z: 18, w: 11, d: 8, h: 4.0, wall: MAT.wallGreen, roof: MAT.roofBlue, sign: "बाइक भाडा", signSub: "SCOOTER RENTAL" });
   house({ x: -76, z: 16, w: 9, d: 8, h: 3.8, wall: MAT.wallPink, roof: MAT.roofRust, sign: "किराना", signSub: "GROCERY" });
-  house({ x: 62, z: 16, w: 10, d: 8, h: 4.0, wall: MAT.wall, roof: MAT.roofGreen, sign: "LAKESIDE COFFEE", signSub: "SPECIALITY · 2019" });
+  house({ x: 62, z: 16, w: 10, d: 8, h: 4.0, wall: MAT.wall, roof: MAT.roofGreen, sign: "जुजु धौ पसल", signSub: "JUJU DHAU · COFFEE" });
 
   /* ---- dance stage ---- */
   var stage = new THREE.Group();
@@ -2104,7 +2130,7 @@ function buildTown() {
   // backdrop at the back of the stage (audience stands to the south, on the road side)
   stage.add(mesh(new THREE.BoxGeometry(14, 5, 0.3), std({ color: 0x1a1d26, roughness: 0.8 }), 0, 3.5, 4.4));
   var banner = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.4),
-    new THREE.MeshStandardMaterial({ map: texSign("LAKESIDE STAGE", "#1b1030", "#ffd166"), roughness: 0.7 }));
+    new THREE.MeshStandardMaterial({ map: texSign("DURBAR SQUARE STAGE", "#2a0f22", "#ffd166"), roughness: 0.7 }));
   banner.position.set(0, 4.2, 4.22);
   banner.rotation.y = Math.PI;
   stage.add(banner);
@@ -2126,19 +2152,19 @@ function buildTown() {
   BUILDINGS.stage = { x: 46, z: 34 };
   addInteract(46, 27.6, 4, "Step on stage · dance battle", startDance);
 
-  /* ---- dock ---- */
+  /* ---- the ghat on the east bank ---- */
   var dock = new THREE.Group();
-  dock.position.set(22, 0, 0);
-  for (var dz = 62; dz < 84; dz += 1.2) {
-    dock.add(mesh(new THREE.BoxGeometry(4.6, 0.14, 1.1), MAT.wood, 0, 0.55, dz));
+  dock.position.set(POND.x + POND.w / 2 - 1.2, 0, POND.z);
+  for (var dz = -5; dz <= 5; dz += 1.2) {
+    dock.add(mesh(new THREE.BoxGeometry(3.4, 0.14, 1.05), MAT.wood, 0, 0.36, dz));
   }
-  [[-2.3, 66], [2.3, 66], [-2.3, 78], [2.3, 78]].forEach(function (p) {
-    dock.add(mesh(new THREE.CylinderGeometry(0.13, 0.15, 3.4, 7), MAT.trunk, p[0], 0.9, p[1]));
+  [[-1.7, -5], [1.7, -5], [-1.7, 5], [1.7, 5]].forEach(function (p) {
+    dock.add(mesh(new THREE.CylinderGeometry(0.13, 0.15, 2.6, 7), MAT.trunk, p[0], 0.7, p[1]));
   });
   scene.add(dock);
-  BUILDINGS.dock = { x: 22, z: 70 };
-  // boats
-  for (var b = 0; b < 4; b++) {
+  BUILDINGS.ghat = { x: POND.x + POND.w / 2, z: POND.z };
+  // a few small wooden boats, moored on the pond
+  for (var b = 0; b < 3; b++) {
     var boat = new THREE.Group();
     var hull = mesh(new THREE.CylinderGeometry(0.7, 0.5, 4, 10, 1, false), std({ color: pick([0x2f6f9e, 0xb5453b, 0xe0a83a]), roughness: 0.6 }),
       0, 0.1, 0);
@@ -2146,7 +2172,7 @@ function buildTown() {
     hull.scale.set(1, 1, 0.55);
     boat.add(hull);
     boat.userData.dynRoot = true;
-    boat.position.set(rnd(-40, 90), 0.42, rnd(72, 120));
+    boat.position.set(rnd(POND.x - 18, POND.x + 14), 0.42, rnd(POND.z - 10, POND.z + 12));
     boat.rotation.y = rnd(0, 6.284);
     scene.add(boat);
     (function (bt, ph) {
@@ -2178,7 +2204,7 @@ function buildTown() {
   scene.add(stupa);
   addCollider(-96, -58, 14, 14, "stupa");
 
-  /* ---- small lake shrine ---- */
+  /* ---- the pond shrine (chaitya) ---- */
   var shrine = new THREE.Group();
   shrine.position.set(84, 0, 50);
   shrine.add(mesh(new THREE.BoxGeometry(2.4, 1.2, 2.4), MAT.brick, 0, 0.6, 0));
@@ -2305,12 +2331,14 @@ function buildInterior() {
   });
   g.add(dt);
 
-  // poster wall
-  var poster2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 2.4),
-    new THREE.MeshStandardMaterial({ map: posterTexture(), roughness: 0.9 }));
-  poster2.position.set(6.35, 1.85, 1.2);
-  poster2.rotation.y = -Math.PI / 2;
-  g.add(poster2);
+  // a framed photo of the family on the wall
+  var frame2 = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1),
+    new THREE.MeshStandardMaterial({ map: texSign("परिवार", "#3a2a1c", "#e8d6a8"), roughness: 0.8 }));
+  frame2.position.set(6.35, 1.9, 1.2);
+  frame2.rotation.y = -Math.PI / 2;
+  g.add(frame2);
+  var frameBar = mesh(new THREE.BoxGeometry(0.06, 1.26, 1.66), MAT.wood, 6.3, 1.9, 1.2);
+  g.add(frameBar);
 
   // prayer corner
   var altar = mesh(new THREE.BoxGeometry(1.2, 0.9, 0.6), MAT.wood, 5.0, 0.45, -4.6);
@@ -2475,26 +2503,6 @@ function buildDhara(x, z) {
   return g;
 }
 
-/* ---- framed photo of him, on the street like a real hoarding ---- */
-function photoBoard(x, z, ry, w) {
-  var hh = w * 1.254;
-  var g = new THREE.Group();
-  g.position.set(x, 0, z);
-  g.rotation.y = ry || 0;
-  g.add(mesh(new THREE.BoxGeometry(w + 0.26, hh + 0.26, 0.1), MAT.wood, 0, hh / 2 + 1.4, -0.07));
-  var tex = new THREE.TextureLoader().load("assets/game/junior-poster.webp");
-  tex.encoding = THREE.sRGBEncoding;
-  tex.anisotropy = 4;
-  var pl = new THREE.Mesh(new THREE.PlaneGeometry(w, hh),
-    new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }));
-  pl.position.set(0, hh / 2 + 1.4, 0);
-  g.add(pl);
-  g.add(mesh(new THREE.BoxGeometry(0.13, 1.95, 0.13), MAT.darkMetal, -w / 2 + 0.2, 0.97, -0.1));
-  g.add(mesh(new THREE.BoxGeometry(0.13, 1.95, 0.13), MAT.darkMetal, w / 2 - 0.2, 0.97, -0.1));
-  scene.add(g);
-  return g;
-}
-
 /* ---- the neighbourhood park ---- */
 function buildPark(cx, cz) {
   var g = new THREE.Group();
@@ -2565,7 +2573,7 @@ function buildPark(cx, cz) {
     scene.add(mesh(new THREE.SphereGeometry(0.24, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff0c0 }), pp[0], 3.7, pp[1]));
   });
   var sign = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 1.44),
-    new THREE.MeshStandardMaterial({ map: texSign("LAKESIDE PARK", "#1f4a2c", "#f4e6c9", "open 5am - 9pm"), roughness: 0.8 }));
+    new THREE.MeshStandardMaterial({ map: texSign("SURYABINAYAK PARK", "#1f4a2c", "#f4e6c9", "open 5am - 9pm"), roughness: 0.8 }));
   sign.position.set(cx, 2.2, cz - 12.4);
   scene.add(sign);
   scene.add(mesh(new THREE.BoxGeometry(0.2, 2.4, 0.2), MAT.wood, cx - 2.3, 1.2, cz - 12.5));
@@ -2778,7 +2786,7 @@ function buildClub(cx, cz) {
   g.add(mesh(new THREE.BoxGeometry(3.6, 3.0, 0.2), new THREE.MeshBasicMaterial({ color: 0x2a1140 }), 0, 1.6, 7.24));
   // sign
   var sign = new THREE.Mesh(new THREE.PlaneGeometry(11, 2.6),
-    new THREE.MeshStandardMaterial({ map: texSign("LAKESIDE CLUB", "#12060f", "#ff5fb0", "music · dance · momo"), roughness: 0.7 }));
+    new THREE.MeshStandardMaterial({ map: texSign("नाचघर", "#12060f", "#ff5fb0", "music · dance · momo"), roughness: 0.7 }));
   sign.position.set(0, 6.1, 7.08);
   g.add(sign);
   // speakers
@@ -2797,6 +2805,7 @@ function buildClub(cx, cz) {
   CLUB = { x: cx, z: cz };
   return g;
 }
+
 
 function buildBusStop(x, z) {
   var g = new THREE.Group();
@@ -3122,7 +3131,7 @@ var player = {
   pos: new THREE.Vector3(S.pos.x, 0, S.pos.z),
   vel: new THREE.Vector3(),
   yaw: 0, vy: 0, onGround: true, hp: S.hp, energy: S.energy,
-  rig: null, phase: 0, moving: 0, punchT: 0, punchCd: 0,
+  rig: null, phase: 0, moving: 0, punchT: 0, punchCd: 0, gunCd: 0,
   hurtT: 0, riding: false, inHouse: false, dead: false,
   gunOn: false, aim: false, muzzle: 0, recoil: 0
 };
@@ -3133,34 +3142,11 @@ function buildPlayer() {
     shirt: 0x1b1c22, pants: 0x2e3f5c, skin: 0xd3a578, hair: 0x14110e
   });
   player.rig.g.position.copy(player.pos);
-  // a small gold chain detail so he reads as the streamer
+  // a small gold chain detail so he reads as the local boy made good
   var chain = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.015, 6, 12), MAT.gold);
   chain.position.set(0, 1.44, 0.06);
   chain.rotation.x = Math.PI / 2;
   player.rig.g.add(chain);
-
-  // his own face, curved onto the head
-  try {
-    var faceGeo = new THREE.SphereGeometry(0.1615, 20, 20,
-      Math.PI / 2 - 0.92, 1.84, 0.52, 1.72);
-    var faceMat = new THREE.MeshStandardMaterial({
-      transparent: false, alphaTest: 0.5, roughness: 0.85, metalness: 0,
-      side: THREE.DoubleSide, depthWrite: true,
-      polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4
-    });
-    var face = new THREE.Mesh(faceGeo, faceMat);
-    face.visible = false;              // shown once the photo loads
-    face.renderOrder = 1;
-    player.rig.head.add(face);
-    player.face = face;
-    new THREE.TextureLoader().load("assets/game/junior-face.webp", function (t) {
-      t.encoding = THREE.sRGBEncoding;
-      t.anisotropy = 4;
-      faceMat.map = t;
-      faceMat.needsUpdate = true;
-      face.visible = true;
-    }, undefined, function () { face.visible = false; });
-  } catch (e) { /* no face texture — the plain head still works */ }
 
   // dhaka topi
   var topiMat = new THREE.MeshStandardMaterial({ map: TEX.dhaka, roughness: 0.92 });
@@ -3215,7 +3201,10 @@ function collideMove(pos, r) {
   }
 }
 
-function inLake(x, z) { return z > WORLD.lakeZ - 1.5 && !(x > 19 && x < 25 && z < 84); }
+function inLake(x, z) {
+  return x > POND.x - POND.w / 2 + 0.4 && x < POND.x + POND.w / 2 - 0.4 &&
+    z > POND.z - POND.d / 2 + 0.4 && z < POND.z + POND.d / 2 - 0.4;
+}
 
 function updatePlayer(dt) {
   if (player.dead) return;
@@ -3262,16 +3251,16 @@ function updatePlayer(dt) {
   next.z += player.vel.z * dt;
   collideMove(next, RADIUS);
   if (!player.inHouse) {
-    // keep him out of the lake when swimming would look silly
+    // keep him out of the pond when swimming would look silly
     if (inLake(next.x, next.z)) {
       next.x = player.pos.x;
       next.z = player.pos.z;
       player.vel.multiplyScalar(0.2);
-      if (!player.warnedLake) { player.warnedLake = true; toast("The lake is cold, dai. Use the dock."); }
+      if (!player.warnedLake) { player.warnedLake = true; toast("Pokhari ko pani chiso chha — walk round the ghat."); }
     }
     // world bounds
-    next.x = clamp(next.x, -240, 240);
-    next.z = clamp(next.z, -150, 340);
+    next.x = clamp(next.x, -300, 340);
+    next.z = clamp(next.z, -160, 340);
   }
   player.pos.copy(next);
   player.vy += 0; // gravity already applied
@@ -3283,6 +3272,7 @@ function updatePlayer(dt) {
     player.onGround = true;
   }
   if (player.punchCd > 0) player.punchCd -= dt;
+  if (player.gunCd > 0) player.gunCd -= dt;
   if (player.punchT > 0) player.punchT -= dt;
   if (player.hurtT > 0) player.hurtT -= dt;
   if (player.energy < 100) player.energy = Math.min(100, player.energy + dt * 1.6);
@@ -3432,6 +3422,7 @@ function doPunch() {
     A.hit();
     shakeCam(0.22);
     particles(hit.pos.clone().setY(1.3), 12, 0xffd2a0);
+    if (hit.isGang) hit.provoked = true;
     if (hit.down) {
       toast("<b>" + hit.name + "</b> is down. <span class='g'>+Rs 250</span>");
       money(250);
@@ -3769,7 +3760,7 @@ function updateBike(dt) {
       }
       if (inLake(np.x, np.z) && BIKE.kind !== "plane") { np.copy(BIKE.pos); BIKE.speed = 0; }
     }
-    np.x = clamp(np.x, -235, 235); np.z = clamp(np.z, -145, 330);
+    np.x = clamp(np.x, -295, 335); np.z = clamp(np.z, -155, 330);
     BIKE.pos.copy(np);
     player.pos.copy(BIKE.pos);
     player.yaw = BIKE.yaw;
@@ -3832,7 +3823,7 @@ function hitCan(c, point) {
   quest("cans");
   if (CAN_TARGETS.every(function (k) { return !k.alive; })) {
     setTimeout(spawnCans, 1400);
-    toast("Clean sweep, Rago Gang style. <span class='g'>+Rs 1,200</span>");
+    toast("Clean sweep, Bhaktapur gang style. <span class='g'>+Rs 1,200</span>");
     money(1200);
     S.hype += 10;
   }
@@ -3845,14 +3836,14 @@ var NPCS = [], GANG = [], TRAFFIC = [], ANIMALS = [], CROWD = [];
 var NPC_NAMES = ["Bikash dai", "Sita didi", "Ramesh", "Anisha", "Kiran", "Sanjay", "Puja", "Deepak",
   "Gita didi", "Suman", "Hari bahadur", "Nirmala", "Bikram", "Sabina", "Prakash", "Mina"];
 var NPC_LINES = [
-  "नमस्ते सर! तपाईं मिस्टर जुनियर होइन?",
-  "मोमो खान जाऊँ न।",
-  "फेवा ताल आज सफा छ।",
-  "स्ट्रिम कहिले सुरु हुन्छ?",
+  "नमस्ते! सार्थक होइन? भक्तपुरकै छोरा नि!",
+  "मःम खान जाऊँ न।",
+  "आज दरबार स्क्वायरमा भीड छ।",
+  "जुजु धौ आज ताजा छ।",
   "यो बाइक धेरै छिटो चल्छ नि!",
-  "माछा पोल्ने ठाउँ कता छ?",
-  "आज त धेरै जन भीड छ।",
-  "रागो ग्याङ जिन्दाबाद!",
+  "माटोको हाँडी कता राख्ने होला?",
+  "न्यातपोल अगाडि भेटौंला।",
+  "भक्तपुर ग्याङ जिन्दाबाद!",
   "हेर्नुस्, स्कुटर!",
   "बिस्तारै हिँड्नुस्, सडकमा गाडी छ।"
 ];
@@ -4048,46 +4039,193 @@ function hurtPlayer(dmg, dir) {
   updateHUD();
 }
 
-/* gang summons */
-var gangTimer = 0;
+/* ---------------------------------------------------------------- 22b. the first gang */
+/* Kiran, Sanjay and Bikram run the square. They walk their beat, and anybody who
+   gets in the way — a passer-by or Sarthak himself — gets chased and dropped. */
+var gangTimer = 0, gangCrewUp = false;
+var GANG_NAMES = ["Kiran", "Sanjay", "Bikram"];
+var GANG_AGGRO = 16, GANG_PUNCH = 26;
+
+function makeGangster(x, z, i, follow) {
+  var g = spawnNPC({
+    x: x, z: z, gangster: true, gang: true,
+    name: GANG_NAMES[i % GANG_NAMES.length],
+    radius: 20, hp: 120, speed: 3.1, shirt: 0x1c1f26
+  });
+  g.follow = !!follow;
+  g.atkCd = rnd(0.6, 1.6);
+  g.provoked = false;
+  g.beat = new THREE.Vector3(x, 0, z);
+  return g;
+}
+
+function spawnGangCrew() {
+  if (gangCrewUp) return;
+  gangCrewUp = true;
+  for (var i = 0; i < 3; i++) makeGangster(66 + i * 6, 90 + rnd(-1.5, 1.5), i, false);
+}
+
 function callGang() {
-  if (gangTimer > 0) { toast("The gang is already on the way."); return; }
-  gangTimer = 42;
+  if (gangTimer > 0) { toast("The crew is already on the way."); return; }
+  gangTimer = 60;
   A.honk();
-  toast("Rago Gang is on the way! <span class='g'>They fight for you.</span>");
+  toast("The Bhaktapur crew is on the way. <span class='g'>Stay out of their path.</span>");
   jrSay("dance", 900);
   for (var i = 0; i < 3; i++) {
-    var g = spawnNPC({
-      x: player.pos.x + rnd(-3, 3), z: player.pos.z + rnd(-3, 3),
-      gangster: true, gang: true, name: ["Rago Kiran", "Rago Sanjay", "Rago Bikram"][i],
-      radius: 4, hp: 90, speed: 2.6, shirt: 0x1c1f26
-    });
-    g.follow = true;
+    makeGangster(player.pos.x + rnd(-4, 4), player.pos.z + rnd(-4, 4), i, true);
   }
 }
+
+function gangFindVictim(g) {
+  var best = null, bestD = GANG_AGGRO * GANG_AGGRO;
+  // Sarthak, once he has swung at them
+  if (g.provoked && !player.dead && !player.inHouse) {
+    var dp = (player.pos.x - g.pos.x) * (player.pos.x - g.pos.x) + (player.pos.z - g.pos.z) * (player.pos.z - g.pos.z);
+    if (dp < bestD * 1.6) { best = { player: true, pos: player.pos, name: "Sarthak" }; bestD = dp; }
+  }
+  for (var i = 0; i < NPCS.length; i++) {
+    var n = NPCS[i];
+    if (n.down || n.isGang || n.vendor) continue;
+    var dx = n.pos.x - g.pos.x, dz = n.pos.z - g.pos.z;
+    var d2 = dx * dx + dz * dz;
+    if (d2 < bestD) { bestD = d2; best = n; }
+  }
+  return best;
+}
+
+function gangPunch(g, v, dt) {
+  if (g.atkCd > 0) { g.atkCd -= dt; return; }
+  var d = dist2(g.pos.x, g.pos.z, v.pos.x, v.pos.z);
+  if (d > 2.1) return;
+  g.atkCd = 1.5;
+  g.phase += 0.6;
+  animatePunch(g);
+  A.hit();
+  var dir = new THREE.Vector3(v.pos.x - g.pos.x, 0, v.pos.z - g.pos.z).normalize();
+  if (v.player) {
+    hurtPlayer(rint(7, 12), dir);
+    shakeCam(0.3);
+    if (!player.dead) toast("You are in the gang's way. <b>Move.</b>");
+    return;
+  }
+  v.hp -= GANG_PUNCH;
+  v.stagger = 0.7;
+  v.vel = dir.clone().multiplyScalar(6.5);
+  v.hostile = true;
+  particles(v.pos.clone().setY(1.35), 10, 0xffd2a0);
+  if (v.hp <= 0) {
+    v.down = true;
+    v.respawn = 24;
+    v.hp = 60;
+    money(150);
+    addHype(2);
+    toast("<b>" + v.name + "</b> got in the gang's way and is down. <span class='g'>+Rs 150</span>");
+  } else if (Math.random() < 0.5) {
+    showBubble(v, pick(["ओइ! किन हान्यौ?", "Oi! What was that for?", "बचाऊ!", "Save me!"]));
+  }
+}
+
 function updateGang(dt) {
+  if (potCd > 0) potCd -= dt;
+  if (bellCd > 0) bellCd -= dt;
   if (gangTimer > 0) {
     gangTimer -= dt;
     if (gangTimer <= 0) {
-      GANG.forEach(function (g) { if (g.rig) scene.remove(g.rig.g); });
-      GANG.length = 0;
-      toast("The gang went back to the chautari.");
+      for (var k = GANG.length - 1; k >= 0; k--) {
+        if (!GANG[k].follow) continue;
+        if (GANG[k].rig) scene.remove(GANG[k].rig.g);
+        GANG.splice(k, 1);
+      }
+      toast("The crew drifted back to the square.");
     }
   }
   for (var i = 0; i < GANG.length; i++) {
     var g = GANG[i];
-    if (g.down) continue;
-    var t = _nv0.subVectors(player.pos, g.pos);
-    if (t.length() > 3.2) {
-      var np = g.pos.clone().add(t.normalize().multiplyScalar(dt * 3.6));
-      collideMove(np, 0.42);
-      g.pos.copy(np);
-      g.phase += dt * 8;
+    if (g.hitCd > 0) g.hitCd -= dt;
+
+    // knocked out — lie there, then get up and walk it off
+    if (g.down) {
+      g.respawn -= dt;
+      g.rig.g.rotation.z = lerp(g.rig.g.rotation.z, 1.45, dt * 6);
+      g.rig.g.position.set(g.pos.x, 0.28, g.pos.z);
+      if (g.respawn <= 0) {
+        g.down = false; g.hp = 120; g.provoked = false; g.atkCd = 1;
+        g.pos.copy(g.home); g.rig.g.rotation.z = 0;
+      }
+      continue;
+    }
+    // stagger from a hit
+    if (g.stagger > 0) {
+      g.stagger -= dt;
+      var np0 = g.pos.clone().add(g.vel.clone().multiplyScalar(dt));
+      collideMove(np0, 0.42);
+      g.pos.copy(np0);
+      g.vel.multiplyScalar(1 - dt * 4);
+      animateHuman(g.rig, g.phase, 1, dt);
+      g.rig.g.position.set(g.pos.x, 0, g.pos.z);
+      continue;
+    }
+
+    var v = gangFindVictim(g);
+    var move = null, speed = 0;
+    if (v) {
+      var dx = v.pos.x - g.pos.x, dz = v.pos.z - g.pos.z;
+      var d = Math.hypot(dx, dz) || 0.001;
       g.moving = 1;
-    } else g.moving = 0;
+      g.yaw = angLerp(g.yaw, Math.atan2(dx, dz), dt * 9);
+      if (d > 1.7) {
+        move = new THREE.Vector3(dx / d, 0, dz / d);
+        speed = 4.6;
+      } else {
+        speed = 0;
+      }
+      gangPunch(g, v, dt);
+      if (g.beat) g.beat.set(g.pos.x, 0, g.pos.z);
+    } else {
+      // patrol: drift back towards the beat when far, otherwise wander slowly
+      var bx = g.home.x - g.pos.x, bz = g.home.z - g.pos.z;
+      var bd = Math.hypot(bx, bz);
+      if (bd > g.radius) {
+        move = new THREE.Vector3(bx / bd, 0, bz / bd);
+        speed = 2.2;
+        g.yaw = angLerp(g.yaw, Math.atan2(bx, bz), dt * 5);
+      } else if (g.follow) {
+        var px = player.pos.x - g.pos.x, pz = player.pos.z - g.pos.z;
+        var pd = Math.hypot(px, pz);
+        if (pd > 4.2) {
+          move = new THREE.Vector3(px / pd, 0, pz / pd);
+          speed = 3.2;
+          g.yaw = angLerp(g.yaw, Math.atan2(px, pz), dt * 6);
+        }
+      }
+      if (!move) {
+        g.timer -= dt;
+        if (g.timer <= 0) {
+          g.timer = rnd(2.5, 6);
+          var a = rnd(0, 6.284), rr = rnd(2, Math.min(9, g.radius));
+          g.target.set(g.home.x + Math.cos(a) * rr, 0, g.home.z + Math.sin(a) * rr);
+        }
+        var tx = g.target.x - g.pos.x, tz = g.target.z - g.pos.z;
+        if (Math.hypot(tx, tz) > 1.2) {
+          move = new THREE.Vector3(tx, 0, tz).normalize();
+          speed = 1.7;
+          g.yaw = angLerp(g.yaw, Math.atan2(tx, tz), dt * 6);
+        }
+      }
+    }
+    if (move) {
+      var np = g.pos.clone().add(move.multiplyScalar(speed * dt));
+      collideMove(np, 0.42);
+      if (!inLake(np.x, np.z)) g.pos.copy(np);
+      g.phase += dt * speed * 3.2;
+      g.moving = lerp(g.moving, 1, dt * 8);
+    } else {
+      g.moving = lerp(g.moving, 0, dt * 7);
+    }
     animateHuman(g.rig, g.phase, g.moving, dt);
     g.rig.g.position.set(g.pos.x, 0, g.pos.z);
-    g.rig.g.rotation.y = angLerp(g.rig.g.rotation.y, Math.atan2(t.x, t.z), dt * 8);
+    g.rig.g.rotation.y = g.yaw;
+    g.rig.g.rotation.z = 0;
   }
 }
 
@@ -4222,7 +4360,7 @@ function updateAnimals(dt) {
         a.kind === "goat" ? 1.1 : a.kind === "horse" ? 1.4 : 0.75;
       var np = _nv1.copy(a.pos).add(to.normalize().multiplyScalar(sp * dt));
       np.x = clamp(np.x, -230, 230);
-      np.z = clamp(np.z, -140, 330);
+      np.z = clamp(np.z, -150, 330);
       if (!inLake(np.x, np.z)) a.pos.copy(np);
       a.phase += dt * sp * 3;
       a.g.rotation.y = angLerp(a.g.rotation.y, Math.atan2(to.x, to.z), dt * 4);
@@ -4256,14 +4394,14 @@ function addSubs(n) {
 function addHype(n) { S.hype = clamp(S.hype + n, 0, 100); updateHUD(); }
 
 var QUESTS = [
-  { id: "punch", text: "Land a punch on Lakeside Road", pay: 500, test: function () { return S.punches >= 1; } },
+  { id: "punch", text: "Land a punch in the Bhaktapur bazaar", pay: 500, test: function () { return S.punches >= 1; } },
   { id: "home", text: "Walk into your own house", pay: 400, test: function () { return !!S.enteredHome; } },
   { id: "chores", text: "Finish 3 chores at home", pay: 1200, test: function () { return S.chores >= 3; } },
   { id: "momo", text: "Eat a plate of momos", pay: 300, test: function () { return S.momos >= 1; } },
   { id: "ride", text: "Ride the scooter down the road", pay: 600, test: function () { return S.rides >= 1; } },
-  { id: "gun", text: "Collect the pistol at imPACT", pay: 800, test: function () { return !!S.gun; } },
+  { id: "gun", text: "Collect the pistol at the range", pay: 800, test: function () { return !!S.gun; } },
   { id: "cans", text: "Drop 5 cans at the range", pay: 1500, test: function () { return S.cans >= 5; } },
-  { id: "dance", text: "Win a Lakeside dance round", pay: 2000, test: function () { return S.dances >= 1; } },
+  { id: "dance", text: "Win a dance round on Durbar Square", pay: 2000, test: function () { return S.dances >= 1; } },
   { id: "hype", text: "Get hype up to 60", pay: 2500, test: function () { return S.hype >= 60; } },
   { id: "subs", text: "Reach 900K subscribers", pay: 5000, test: function () { return S.subs >= 900000; } }
 ];
@@ -4332,9 +4470,9 @@ function drawMap() {
   c.fillStyle = "rgba(24,38,28,.92)"; c.fillRect(0, 0, W, H);
   function tx(x) { return cx + (x - player.pos.x) * scale; }
   function tz(z) { return cy + (z - player.pos.z) * scale; }
-  // lake
+  // the pond
   c.fillStyle = "rgba(48,110,140,.95)";
-  c.fillRect(0, tz(WORLD.lakeZ), W, H);
+  c.fillRect(tx(POND.x - POND.w / 2), tz(POND.z - POND.d / 2), POND.w * scale, POND.d * scale);
   // road
   c.fillStyle = "rgba(70,74,80,.95)";
   c.fillRect(0, tz(-5.5), W, 11 * scale);
@@ -4421,7 +4559,7 @@ function tryInteract() {
     var line = pick(NPC_LINES);
     showBubble(n, line);
     if (n.gangster && Math.random() < 0.5) {
-      toast("<b>" + n.name + "</b>: “रागो ग्याङ! हामी तपाईंसँग छौं।”");
+      toast("<b>" + n.name + "</b>: “भक्तपुर ग्याङ! हामी तपाईंसँग छौं।”");
     }
     A.birds();
   }
@@ -4452,7 +4590,7 @@ function leaveHome() {
   player.pos.copy(p);
   player.pos.y = 0;
   camTarget.set(player.pos.x, 1.45, player.pos.z);
-  toast("Back out on Lakeside Road.");
+  toast("Back out in the bazaar.");
   updateHUD();
 }
 function sleepHome() {
@@ -4524,7 +4662,7 @@ function takeGun() {
   writeSave();
 }
 function toggleGun() {
-  if (!S.gun) { toast("Find a pistol at the imPACT range first."); return; }
+  if (!S.gun) { toast("Find a pistol at the range first."); return; }
   player.gunOn = !player.gunOn;
   if (player.gun) player.gun.visible = player.gunOn;
   toast(player.gunOn ? "Pistol out." : "Pistol holstered — fists only.");
@@ -4781,7 +4919,7 @@ function updateAmbient(dt) {
     glider.position.set(Math.cos(gliderA) * 190, 58 + Math.sin(gliderA * 2.2) * 6, 110 + Math.sin(gliderA) * 90);
     glider.rotation.y = -gliderA;
   }
-  // lake waves
+  // pond ripples
   waterTick = (waterTick + 1) % 3;
   if (WORLD.water && waterTick === 0) {
     var pos = WORLD.water.geometry.attributes.position;
@@ -4839,7 +4977,7 @@ function startGame() {
     if (qb0) qb0.textContent = "SOFTWARE MODE";
   }
   setTimeout(function () { jrSay("idle", 200); }, 900);
-  setTimeout(function () { toast("Walk with <b>WASD</b> · punch with <b>left click</b> · <b>E</b> to enter your house.", 4200); }, 1600);
+  setTimeout(function () { toast("Walk with <b>WASD</b> · punch with <b>left click</b> · <b>E</b> to enter your house.<br>Durbar Square and the potters are south, Kathmandu is east along the road.", 5200); }, 1600);
   updateHUD();
   writeSave();
 }
@@ -4864,9 +5002,9 @@ function finishGame() {
   started = false;
   D.end.classList.remove("hide");
   D.endDays.textContent = S.day;
-  D.endBlurb.innerHTML = "You did the rounds: punched a local, rode the scooter, cooked at home, dropped cans at imPACT, danced on the Lakeside stage and passed <b>" +
-    compact(S.subs) + "</b> subscribers.";
-  D.finishCode.textContent = "JR-LAKESIDE-" + String(Math.floor(S.subs)).slice(0, 6);
+  D.endBlurb.innerHTML = "You did the rounds: punched a local, rode the scooter, cooked at home, shot the cans at the range, danced on Durbar Square and passed <b>" +
+    compact(S.subs) + "</b> subscribers. Bhaktapur is yours.";
+  D.finishCode.textContent = "SA-BHAKTAPUR-" + String(Math.floor(S.subs)).slice(0, 6);
   A.cash();
   jrSay("done", 200);
   if (document.exitPointerLock) document.exitPointerLock();
@@ -5036,7 +5174,454 @@ window.addEventListener("resize", resize);
 window.addEventListener("orientationchange", function () { setTimeout(resize, 220); });
 
 /* ---------------------------------------------------------------- 35. boot */
+/* ---------------------------------------------------------------- 25b. Bhaktapur + Kathmandu */
+/* Newari brick house with carved wooden windows — the Bhaktapur street look */
+function carvedWindow(w, h) {
+  var g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(w + 0.3, h + 0.3, 0.08), MAT.darkMetal, 0, 0, 0.02));
+  g.add(mesh(new THREE.BoxGeometry(w, h, 0.1), MAT.wood, 0, 0, 0.07));
+  for (var i = 1; i < 3; i++) g.add(mesh(new THREE.BoxGeometry(0.08, h, 0.06), MAT.darkMetal, -w / 2 + i * w / 3, 0, 0.14));
+  g.add(mesh(new THREE.BoxGeometry(w, 0.08, 0.06), MAT.darkMetal, 0, 0, 0.14));
+  return g;
+}
+
+function newariHouse(x, z, o) {
+  o = o || {};
+  var w = o.w || 9, d = o.d || 8, h = o.h || 7.6, floors = o.floors || 3;
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = o.ry || 0;
+  g.add(mesh(new THREE.BoxGeometry(w + 0.8, 0.45, d + 0.8), MAT.stone, 0, 0.22, 0));
+  var fh = h / floors;
+  for (var f = 0; f < floors; f++) {
+    var fw = w - f * 0.34, fd = d - f * 0.34;
+    g.add(mesh(new THREE.BoxGeometry(fw, fh, fd), MAT.brick, 0, 0.45 + fh * (f + 0.5), 0));
+    var n = Math.max(1, Math.round(fw / 3.4));
+    for (var k = 0; k < n; k++) {
+      var wx = n === 1 ? 0 : -fw / 2 + (fw / n) * (k + 0.5);
+      var win = carvedWindow(1.5, 1.15);
+      win.position.set(wx, 0.45 + fh * f + fh * 0.62, fd / 2 + 0.07);
+      g.add(win);
+    }
+  }
+  g.add(mesh(new THREE.BoxGeometry(1.7, 2.3, 0.14), MAT.wood, 0, 1.4, d / 2 + 0.1));
+  var roof = gableRoof(w + 1.6, d + 1.6, o.rh || 1.7, o.roof || MAT.roofRust, MAT.brick);
+  roof.position.y = 0.45 + h;
+  g.add(roof);
+  g.add(mesh(new THREE.BoxGeometry(w * 0.92, 0.12, 1.0), MAT.wood, 0, 0.45 + fh * (floors - 1) + 0.9, d / 2 + 0.62));
+  scene.add(g);
+  addCollider(x, z, w, d, "house");
+  groundShadow(x, z, Math.max(w, d) * 0.62, 0.75);
+  return g;
+}
+
+/* Nyatapola — the five-plinth pagoda that watches over the square */
+function buildNyatapola(x, z) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  var widths = [26, 23, 20, 17, 14], y = 0, i, w;
+  for (i = 0; i < 5; i++) {
+    w = widths[i];
+    g.add(mesh(new THREE.BoxGeometry(w, 1.3, w), MAT.brick, 0, y + 0.65, 0));
+    g.add(mesh(new THREE.BoxGeometry(w + 0.3, 0.2, w + 0.3), MAT.stone, 0, y + 1.3, 0));
+    y += 1.3;
+    [-1, 1].forEach(function (sgn) {
+      g.add(mesh(new THREE.BoxGeometry(0.95, 1.2, 0.95), MAT.stone, sgn * 2.9, y + 0.6, -(w / 2 - 1.1)));
+      g.add(mesh(new THREE.SphereGeometry(0.36, 8, 6), MAT.stone, sgn * 2.9, y + 1.4, -(w / 2 - 1.1)));
+    });
+  }
+  // the very steep stair up the north face
+  for (i = 0; i < 13; i++) {
+    g.add(mesh(new THREE.BoxGeometry(4.4, 0.52, 0.5), MAT.stone, 0, 0.26 + i * 0.5, -18.4 + i * 0.42));
+  }
+  // sanctum
+  g.add(mesh(new THREE.BoxGeometry(9.6, 4.6, 9.6), MAT.brick, 0, 6.5 + 2.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(2.1, 3.0, 0.18), MAT.gold, 0, 6.5 + 1.6, -4.84));
+  g.add(mesh(new THREE.BoxGeometry(9.7, 0.34, 9.7), MAT.red, 0, 6.5 + 4.45, 0));
+  // three tiers of tiled roofs, each with a gold trim and wooden struts
+  var ry = 6.5 + 4.6;
+  [[11.4, 2.5], [9.2, 2.2], [7.0, 2.0]].forEach(function (t) {
+    var roof = new THREE.Mesh(new THREE.ConeGeometry(t[0], t[1], 4, 1), MAT.roofRust);
+    roof.rotation.y = Math.PI / 4;
+    roof.position.y = ry + t[1] / 2;
+    roof.castShadow = true; roof.receiveShadow = true;
+    g.add(roof);
+    var trim = new THREE.Mesh(new THREE.CylinderGeometry(t[0] * 0.99, t[0] * 1.03, 0.13, 4, 1, false), MAT.gold);
+    trim.rotation.y = Math.PI / 4;
+    trim.position.y = ry + 0.02;
+    g.add(trim);
+    for (var k = 0; k < 8; k++) {
+      var a = (k / 8) * Math.PI * 2 + 0.39;
+      var strut = mesh(new THREE.BoxGeometry(0.16, 0.16, 1.9), MAT.wood,
+        Math.cos(a) * t[0] * 0.62, ry - 0.5, Math.sin(a) * t[0] * 0.62);
+      strut.rotation.y = -a;
+      g.add(strut);
+    }
+    ry += t[1] * 0.72;
+  });
+  g.add(mesh(new THREE.ConeGeometry(1.0, 3.6, 8), MAT.gold, 0, ry + 1.5, 0));
+  scene.add(g);
+  addCollider(x, z, 26, 26, "nyatapola");
+  BUILDINGS.nyatapola = { x: x, z: z };
+  return g;
+}
+
+/* the brick shikhara temples around the square */
+function buildShikhara(x, z, s, ry) {
+  s = s || 1;
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry || 0;
+  g.scale.setScalar(s);
+  g.add(mesh(new THREE.BoxGeometry(9.4, 0.9, 9.4), MAT.stone, 0, 0.45, 0));
+  g.add(mesh(new THREE.BoxGeometry(8.0, 0.8, 8.0), MAT.stone, 0, 1.3, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.6, 4.2, 6.6), MAT.brick, 0, 3.8, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.7, 0.42, 6.7), MAT.red, 0, 5.9, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.5, 2.3, 0.16), MAT.gold, 0, 3.0, 3.35));
+  g.add(mesh(new THREE.BoxGeometry(0.7, 0.9, 0.12), MAT.gold, -2.0, 4.4, 3.33));
+  g.add(mesh(new THREE.BoxGeometry(0.7, 0.9, 0.12), MAT.gold, 2.0, 4.4, 3.33));
+  var y = 6.1, w = 5.6, i;
+  for (i = 0; i < 9; i++) {
+    var hh = 0.95;
+    g.add(mesh(new THREE.BoxGeometry(w, hh, w), MAT.brick, 0, y + hh / 2, 0));
+    [-1, 1].forEach(function (sx) {
+      [-1, 1].forEach(function (sz) {
+        g.add(mesh(new THREE.BoxGeometry(0.34, hh, 0.34), MAT.stone, sx * w / 2, y + hh / 2, sz * w / 2));
+      });
+    });
+    y += hh;
+    w -= 0.48;
+  }
+  g.add(mesh(new THREE.CylinderGeometry(w * 0.95, w * 1.1, 0.5, 8), MAT.gold, 0, y + 0.25, 0));
+  g.add(mesh(new THREE.ConeGeometry(w * 0.85, 2.2, 8), MAT.gold, 0, y + 1.6, 0));
+  scene.add(g);
+  addCollider(x, z, 9.4 * s, 9.4 * s, "temple");
+  return g;
+}
+
+/* the long Malla palace with rows of carved windows and a golden gate */
+function buildPalace(x, z, w, d, ry) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.rotation.y = ry || 0;
+  g.add(mesh(new THREE.BoxGeometry(w + 1.2, 0.6, d + 1.2), MAT.stone, 0, 0.3, 0));
+  var y = 0.6, fh = 3.1;
+  for (var f = 0; f < 3; f++) {
+    var fw = w - f * 0.6;
+    g.add(mesh(new THREE.BoxGeometry(fw, fh, d), MAT.brick, 0, y + fh / 2, 0));
+    var n = Math.max(2, Math.round(fw / 3.6));
+    for (var k = 0; k < n; k++) {
+      var win = carvedWindow(1.6, 1.25);
+      win.position.set(-fw / 2 + (fw / n) * (k + 0.5), y + fh * 0.6, d / 2 + 0.07);
+      g.add(win);
+    }
+    y += fh;
+  }
+  var roof = gableRoof(w + 1.8, d + 1.8, 1.9, MAT.roofRust, MAT.brick);
+  roof.position.y = y;
+  g.add(roof);
+  // golden gate
+  g.add(mesh(new THREE.BoxGeometry(3.4, 3.8, 0.5), MAT.gold, 0, 1.9, d / 2 + 0.2));
+  g.add(mesh(new THREE.BoxGeometry(2.6, 3.0, 0.3), MAT.darkMetal, 0, 1.5, d / 2 + 0.5));
+  // a pair of stone lions
+  [-1, 1].forEach(function (sgn) {
+    g.add(mesh(new THREE.BoxGeometry(1.0, 0.5, 1.5), MAT.stone, sgn * 4.6, 0.85, d / 2 + 2.4));
+    g.add(mesh(new THREE.BoxGeometry(0.9, 1.0, 0.9), MAT.stone, sgn * 4.6, 1.6, d / 2 + 2.9));
+  });
+  scene.add(g);
+  addCollider(x, z, w, d, "palace");
+  return g;
+}
+
+/* Kasthamandap — the open timber pavilion Kathmandu is named after */
+function buildKasthamandap(x, z) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(mesh(new THREE.BoxGeometry(17, 0.9, 17), MAT.stone, 0, 0.45, 0));
+  g.add(mesh(new THREE.BoxGeometry(15.4, 0.5, 15.4), MAT.stone, 0, 1.15, 0));
+  var posts = [];
+  for (var i = 0; i < 4; i++) {
+    var t = -6.0 + i * 4.0;
+    posts.push([t, -6.0], [t, 6.0], [-6.0, t], [6.0, t]);
+  }
+  posts.forEach(function (p) {
+    g.add(mesh(new THREE.CylinderGeometry(0.34, 0.38, 5.2, 8), MAT.wood, p[0], 3.9, p[1]));
+  });
+  g.add(mesh(new THREE.BoxGeometry(14, 0.35, 14), MAT.wood, 0, 6.6, 0));
+  var r1 = new THREE.Mesh(new THREE.ConeGeometry(12.6, 2.8, 4, 1), MAT.roofRust);
+  r1.rotation.y = Math.PI / 4; r1.position.y = 8.2; g.add(r1);
+  var t1 = new THREE.Mesh(new THREE.CylinderGeometry(12.5, 12.9, 0.14, 4, 1, false), MAT.gold);
+  t1.rotation.y = Math.PI / 4; t1.position.y = 6.82; g.add(t1);
+  var r2 = new THREE.Mesh(new THREE.ConeGeometry(9.2, 2.5, 4, 1), MAT.roofRust);
+  r2.rotation.y = Math.PI / 4; r2.position.y = 10.2; g.add(r2);
+  var t2 = new THREE.Mesh(new THREE.CylinderGeometry(9.1, 9.4, 0.14, 4, 1, false), MAT.gold);
+  t2.rotation.y = Math.PI / 4; t2.position.y = 8.96; g.add(t2);
+  g.add(mesh(new THREE.ConeGeometry(0.8, 3.0, 8), MAT.gold, 0, 12.6, 0));
+  scene.add(g);
+  addCollider(x, z, 15, 15, "kasthamandap");
+  BUILDINGS.kasthamandap = { x: x, z: z };
+  return g;
+}
+
+/* Dharahara — the white nine-tier tower on the Kathmandu skyline */
+function buildDharahara(x, z) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  var cream = std({ color: 0xefe9dc, roughness: 0.92 });
+  var cream2 = std({ color: 0xd8cfba, roughness: 0.92 });
+  g.add(mesh(new THREE.CylinderGeometry(9.4, 10.2, 1.8, 8), MAT.stone, 0, 0.9, 0));
+  g.add(mesh(new THREE.CylinderGeometry(7.6, 8.4, 4.4, 8), cream2, 0, 4.0, 0));
+  g.add(mesh(new THREE.CylinderGeometry(6.4, 7.2, 0.6, 8), cream, 0, 6.5, 0));
+  var y = 6.8, r = 5.5, i, k;
+  for (i = 0; i < 9; i++) {
+    var h = 4.3 - i * 0.13;
+    g.add(mesh(new THREE.CylinderGeometry(r * 0.94, r, h, 10), cream, 0, y + h / 2, 0));
+    g.add(mesh(new THREE.CylinderGeometry(r * 1.18, r * 1.18, 0.26, 10), cream2, 0, y + h + 0.13, 0));
+    for (k = 0; k < 4; k++) {
+      var a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      g.add(mesh(new THREE.BoxGeometry(0.85, 1.9, 0.5), MAT.darkMetal,
+        Math.cos(a) * r * 0.94, y + h * 0.5, Math.sin(a) * r * 0.94));
+    }
+    y += h + 0.26;
+    r -= 0.44;
+  }
+  g.add(mesh(new THREE.CylinderGeometry(r * 1.15, r * 1.25, 0.5, 10), cream2, 0, y + 0.25, 0));
+  g.add(mesh(new THREE.SphereGeometry(r * 0.92, 12, 8, 0, 6.284, 0, Math.PI / 2), cream, 0, y + 0.5, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.55, 3.6, 8), MAT.gold, 0, y + 2.9, 0));
+  scene.add(g);
+  addCollider(x, z, 19, 19, "dharahara");
+  BUILDINGS.dharahara = { x: x, z: z, top: y + 4 };
+  groundShadow(x, z, 11, 0.9);
+  return g;
+}
+
+function buildBigStupa(x, z, s) {
+  s = s || 1;
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(s);
+  g.add(mesh(new THREE.CylinderGeometry(7.5, 8.6, 1.7, 20), MAT.stone, 0, 0.85, 0));
+  g.add(mesh(new THREE.BoxGeometry(6.6, 2.4, 6.6), MAT.whitewash, 0, 2.9, 0));
+  g.add(mesh(new THREE.SphereGeometry(3.5, 20, 14, 0, 6.284, 0, Math.PI / 2), MAT.whitewash, 0, 4.1, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.7, 1.7, 1.7), MAT.gold, 0, 7.4, 0));
+  for (var k = 0; k < 5; k++) g.add(mesh(new THREE.CylinderGeometry(1.05 - k * 0.14, 1.15 - k * 0.14, 0.3, 12), MAT.gold, 0, 8.3 + k * 0.3, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.6, 2.3, 10), MAT.gold, 0, 10.3, 0));
+  for (var i = 0; i < 8; i++) {
+    var a = (i / 8) * Math.PI * 2;
+    prayerString(x + Math.cos(a) * 3.4 * s, 8.9 * s, z + Math.sin(a) * 3.4 * s,
+                 x + Math.cos(a) * 13 * s, 2.6 * s, z + Math.sin(a) * 13 * s, 12);
+  }
+  scene.add(g);
+  addCollider(x, z, 15 * s, 15 * s, "stupa");
+  return g;
+}
+
+/* the potters' square — drying racks, a kiln and the wheel */
+function buildPotterySquare(x, z) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  var plaza = new THREE.Mesh(new THREE.PlaneGeometry(38, 28), MAT.brick);
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.y = 0.06;
+  plaza.receiveShadow = true;
+  g.add(plaza);
+
+  // open shed where the finished pots are stacked
+  var shed = new THREE.Group();
+  shed.position.set(0, 0, 10.5);
+  shed.add(mesh(new THREE.BoxGeometry(20, 0.24, 6.4), MAT.roofRust, 0, 3.0, 0));
+  [-9.4, -3.2, 3.2, 9.4].forEach(function (px) {
+    shed.add(mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.0, 7), MAT.wood, px, 1.5, -2.8));
+    shed.add(mesh(new THREE.CylinderGeometry(0.16, 0.18, 3.0, 7), MAT.wood, px, 1.5, 2.8));
+  });
+  g.add(shed);
+  addCollider(x, z + 10.5, 20, 6.4, "shed");
+
+  // drying mats with rows of pots on them
+  var potMat = MAT.awningRed;
+  for (var r = 0; r < 3; r++) {
+    var mz = -6.5 + r * 5.4;
+    g.add(mesh(new THREE.BoxGeometry(24, 0.06, 3.2), MAT.dirt, 0, 0.1, mz));
+    for (var c = 0; c < 14; c++) {
+      var px = -11 + c * 1.7 + rnd(-0.16, 0.16);
+      var pz = mz + rnd(-1.2, 1.2);
+      var ph = rnd(0.26, 0.5);
+      var pot = mesh(new THREE.CylinderGeometry(0.3, 0.17, ph, 8), potMat, px, 0.1 + ph / 2, pz);
+      pot.rotation.y = rnd(0, 3);
+      g.add(pot);
+      if (r === 1) {
+        var lid = mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.14, 8), potMat, px, 0.1 + ph + 0.07, pz);
+        g.add(lid);
+      }
+    }
+  }
+  // the kiln
+  var kiln = new THREE.Group();
+  kiln.position.set(-13.5, 0, 4.5);
+  kiln.add(mesh(new THREE.CylinderGeometry(2.6, 3.1, 3.6, 12), MAT.brick, 0, 1.8, 0));
+  kiln.add(mesh(new THREE.CylinderGeometry(2.2, 2.6, 1.2, 12), MAT.brick, 0, 4.1, 0));
+  kiln.add(mesh(new THREE.CylinderGeometry(0.6, 0.8, 3.4, 8), MAT.stone, 1.9, 6.2, 0));
+  kiln.add(mesh(new THREE.BoxGeometry(1.3, 1.5, 0.6), MAT.black, 0, 0.9, 2.9));
+  g.add(kiln);
+  addCollider(x - 13.5, z + 4.5, 6.4, 6.4, "kiln");
+
+  // the wheel
+  var wheel = new THREE.Group();
+  wheel.position.set(11.5, 0, -3.5);
+  wheel.add(mesh(new THREE.CylinderGeometry(0.55, 0.7, 0.9, 12), MAT.wood, 0, 0.45, 0));
+  wheel.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 16), MAT.stone, 0, 1.0, 0));
+  wheel.add(mesh(new THREE.CylinderGeometry(0.3, 0.24, 0.42, 10), potMat, 0, 1.28, 0));
+  g.add(wheel);
+  g.add(mesh(new THREE.BoxGeometry(0.7, 0.45, 0.7), MAT.wood, 12.6, 0.22, -3.5));
+  scene.add(g);
+  addCollider(x + 11.5, z - 3.5, 2.0, 2.0, "wheel");
+  BUILDINGS.pottery = { x: x, z: z };
+  addInteract(x + 11.5, z - 1.6, 3.4, "Sit at the potter's wheel", throwPot);
+  return g;
+}
+
+function throwPot() {
+  if (potCd > 0) { toast("Give the wheel a moment…"); return; }
+  potCd = 12;
+  money(rint(120, 260));
+  addHype(2);
+  A.clay();
+  toast("A juju dhau ko kataaro, thrown and set out to dry. <span class='g'>Bhaktapur style.</span>");
+}
+var potCd = 0;
+
+/* Bhaktapur Durbar Square — palace, Nyatapola, shikharas, the bell */
+function buildBhaktapurSquare(x, z) {
+  var plaza = new THREE.Mesh(new THREE.PlaneGeometry(64, 44), MAT.brick);
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(x, 0.06, z);
+  plaza.receiveShadow = true;
+  scene.add(plaza);
+
+  buildPalace(x - 1, z + 17, 40, 11, Math.PI);
+  buildNyatapola(x + 3, z - 16);
+  buildShikhara(x - 24, z - 3, 1.0, 0);
+  buildShikhara(x + 25, z + 2, 1.15, 0);
+  newariHouse(x - 30, z + 15, { w: 10, d: 9, h: 7.2 });
+  newariHouse(x + 30, z + 15, { w: 10, d: 9, h: 7.8 });
+
+  // Garuda pillar with the bell
+  var pillar = mesh(new THREE.CylinderGeometry(0.45, 0.6, 7.2, 10), MAT.stone, x - 8, 3.6, z - 1);
+  scene.add(pillar);
+  scene.add(mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), MAT.gold, x - 8, 7.5, z - 1));
+  scene.add(mesh(new THREE.ConeGeometry(0.9, 1.6, 8), MAT.gold, x - 8, 8.9, z - 1));
+  scene.add(mesh(new THREE.CylinderGeometry(0.8, 0.95, 1.1, 10), MAT.gold, x - 5.4, 5.2, z - 1));
+  scene.add(mesh(new THREE.BoxGeometry(3.2, 0.24, 0.24), MAT.wood, x - 6.7, 5.9, z - 1));
+  addCollider(x - 8, z - 1, 1.6, 1.6, "pillar");
+  addInteract(x - 5.4, z + 0.6, 3.0, "Ring the temple bell", ringBell);
+
+  // a row of prayer wheels along the palace wall
+  buildWheels(x + 6, z + 9.6, 9, 0);
+  // stone lions and a pair of flags
+  [-14, 14].forEach(function (dx) {
+    scene.add(mesh(new THREE.BoxGeometry(1.0, 0.6, 1.6), MAT.stone, x + dx, 0.36, z + 6));
+    scene.add(mesh(new THREE.BoxGeometry(0.9, 1.1, 0.9), MAT.stone, x + dx, 1.1, z + 6.4));
+  });
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.9),
+    new THREE.MeshStandardMaterial({ map: texSign("BHAKTAPUR DURBAR SQUARE", "#2a0f22", "#ffd166"), roughness: 0.8 }));
+  sign.position.set(x, 4.6, z + 10.3);
+  scene.add(sign);
+  BUILDINGS.bhaktapur = { x: x, z: z };
+  groundShadow(x, z, 34, 0.4);
+}
+
+var bellCd = 0;
+function ringBell() {
+  if (bellCd > 0) { toast("The bell is still humming."); return; }
+  bellCd = 9;
+  A.bell();
+  addHype(3);
+  toast("The great bell rings out over the square. <span class='g'>+3 hype</span>");
+}
+
+/* Kathmandu — Durbar Square, Kasthamandap, Dharahara and the stupa */
+function buildKathmandu(cx, cz) {
+  var plaza = new THREE.Mesh(new THREE.PlaneGeometry(70, 40), MAT.brick);
+  plaza.rotation.x = -Math.PI / 2;
+  plaza.position.set(cx, 0.06, cz);
+  plaza.receiveShadow = true;
+  scene.add(plaza);
+
+  buildPalace(cx - 4, cz + 15, 46, 12, Math.PI);
+  buildKasthamandap(cx - 22, cz - 9);
+  buildShikhara(cx + 14, cz - 8, 1.35, 0);
+  buildShikhara(cx + 28, cz - 10, 0.95, Math.PI / 5);
+  buildShikhara(cx - 34, cz - 12, 0.85, -Math.PI / 6);
+  newariHouse(cx + 34, cz + 12, { w: 11, d: 9, h: 8.0 });
+  newariHouse(cx - 34, cz + 13, { w: 10, d: 9, h: 7.4 });
+  newariHouse(cx + 4, cz - 24, { w: 12, d: 9, h: 8.4 });
+
+  // Kumari Ghar — the little brick courtyard house
+  var kumari = new THREE.Group();
+  kumari.position.set(cx + 22, 0, cz + 13);
+  kumari.add(mesh(new THREE.BoxGeometry(13, 0.5, 11), MAT.stone, 0, 0.25, 0));
+  kumari.add(mesh(new THREE.BoxGeometry(12, 9.2, 10), MAT.brick, 0, 5.1, 0));
+  for (var f = 0; f < 3; f++) {
+    for (var k = 0; k < 4; k++) {
+      var win = carvedWindow(1.5, 1.2);
+      win.position.set(-4.2 + k * 2.8, 2.0 + f * 2.9, 5.07);
+      kumari.add(win);
+    }
+  }
+  kumari.add(mesh(new THREE.BoxGeometry(13, 0.34, 11), MAT.gold, 0, 9.8, 0));
+  var kroof = mesh(new THREE.ConeGeometry(8.4, 2.4, 4, 1), MAT.roofRust, 0, 11.1, 0);
+  kroof.rotation.y = Math.PI / 4;
+  kumari.add(kroof);
+  scene.add(kumari);
+  addCollider(cx + 22, cz + 13, 13, 11, "kumari");
+
+  // the watchtower on the far side
+  buildDharahara(cx - 46, cz - 58);
+  buildBigStupa(cx + 44, cz - 44, 1.1);
+
+  // a market arcade along the road
+  for (var i = 0; i < 4; i++) {
+    buildTeaStall(cx - 30 + i * 20, cz + 30 + (i % 2 ? 3.4 : -3.4));
+  }
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.0),
+    new THREE.MeshStandardMaterial({ map: texSign("KATHMANDU DURBAR SQUARE", "#1d2a3c", "#ffd166"), roughness: 0.8 }));
+  sign.position.set(cx, 4.8, cz + 9.4);
+  scene.add(sign);
+  BUILDINGS.kathmandu = { x: cx, z: cz };
+  groundShadow(cx, cz, 36, 0.4);
+}
+
+/* the old city gate on the road between the two towns */
+function buildGate(x, z, txt) {
+  var g = new THREE.Group();
+  g.position.set(x, 0, z);
+  [-6.5, 6.5].forEach(function (pz) {
+    g.add(mesh(new THREE.BoxGeometry(1.6, 7.0, 1.6), MAT.brick, 0, 3.5, pz));
+    g.add(mesh(new THREE.BoxGeometry(2.0, 0.5, 2.0), MAT.stone, 0, 0.25, pz));
+    g.add(mesh(new THREE.BoxGeometry(2.0, 0.5, 2.0), MAT.stone, 0, 7.2, pz));
+  });
+  g.add(mesh(new THREE.BoxGeometry(1.8, 1.4, 15.6), MAT.brick, 0, 7.9, 0));
+  var roof = new THREE.Mesh(new THREE.ConeGeometry(9.6, 1.8, 4, 1), MAT.roofRust);
+  roof.rotation.y = Math.PI / 4;
+  roof.position.y = 9.5;
+  g.add(roof);
+  var sign = new THREE.Mesh(new THREE.PlaneGeometry(9.0, 1.6),
+    new THREE.MeshStandardMaterial({ map: texSign(txt, "#3a1d16", "#f3c65a"), roughness: 0.8 }));
+  sign.position.set(-0.95, 7.9, 0);
+  sign.rotation.y = -Math.PI / 2;
+  g.add(sign);
+  scene.add(g);
+  addCollider(x, z - 6.5, 1.6, 1.6, "gate");
+  addCollider(x, z + 6.5, 1.6, 1.6, "gate");
+  groundShadow(x, z, 9, 0.6);
+}
+
 function buildExtras() {
+  buildBhaktapurSquare(72, 88);
+  buildPotterySquare(-52, 86);
+  buildKathmandu(240, 30);
+  buildGate(150, 0, "काठमाडौं");
+  buildGate(-120, 0, "भक्तपुर");
   buildTemple(-34, 44);
   buildPark(-118, 34);
   buildAirstrip();
@@ -5045,9 +5630,6 @@ function buildExtras() {
   buildWheels(84, 44.5, 7, 0);
   buildDhara(-44, 26);
   buildDhara(84, 14);
-  photoBoard(-67, 3.2, Math.PI * 0.9, 2.1);
-  photoBoard(6, -15.4, 0, 2.4);
-  photoBoard(46, 27.5, Math.PI, 2.7);
   buildBusStop(66, -8.4);
   buildTeaStall(-96, 8.6);
   buildWaterTower(-14, -46);
@@ -5062,16 +5644,26 @@ function spawnPeople() {
     /* right around where the player starts — you should see people at once */
     { x: -55, z: -10.6 }, { x: -62, z: -10.2 }, { x: -58, z: 4.2, speed: 0 },
     { x: -52, z: 6.4 }, { x: -64, z: 7.0, speed: 0 }, { x: -47, z: -7.2 },
-    { x: -68, z: 1.6 }, { x: -50, z: -2.4, speed: 0 }, { x: -60, z: -13.5 },
+    { x: -68, z: 1.6 }, { x: -50, z: -2.4, speed: 0 }, { x: -60, z: -10.4 },
     { x: -44, z: 9.2 }, { x: -70, z: -8.4 }, { x: -57, z: 11.5 },
-    /* the Lakeside strip */
+    /* the bazaar strip */
     { x: -30, z: 9.0 }, { x: -22, z: -9.8 }, { x: -14, z: 9.4 }, { x: -8, z: -9.4 },
     { x: 4, z: 9.2 }, { x: 11, z: -10.2 }, { x: 18, z: -9.8 }, { x: 24, z: 9.6 },
     { x: 28, z: 9.0 }, { x: 33, z: -10.8 }, { x: 36, z: -10.6 }, { x: 44, z: 9.4 },
     { x: 50, z: 9.4 }, { x: 56, z: -9.6 }, { x: 62, z: 7.2 }, { x: 68, z: 9.8 },
     { x: 74, z: -9.4 }, { x: -76, z: 9.4 }, { x: 12, z: 9.8 },
     /* a few out in the park so the whole place feels lived in */
-    { x: -4, z: 26 }, { x: 20, z: 30 }, { x: 40, z: -12 }
+    { x: -4, z: 26 }, { x: 20, z: 30 }, { x: 40, z: -12 },
+    /* Bhaktapur Durbar Square */
+    { x: 56, z: 82 }, { x: 60, z: 90 }, { x: 92, z: 84 }, { x: 96, z: 74 },
+    { x: 52, z: 74 }, { x: 80, z: 96 },
+    /* the potters' square */
+    { x: -60, z: 78 }, { x: -46, z: 80 }, { x: -46, z: 92 },
+    /* the pond ghats */
+    { x: 18, z: 50 }, { x: 40, z: 70 },
+    /* Kathmandu */
+    { x: 214, z: 34 }, { x: 232, z: 34 }, { x: 250, z: 10 }, { x: 264, z: 8 },
+    { x: 222, z: 9 }, { x: 236, z: 58 }, { x: 282, z: 46 }, { x: 208, z: -12 }
   ];
   spots.forEach(function (s, i) {
     spawnNPC({
@@ -5125,6 +5717,7 @@ function spawnPeople() {
   spawnTraffic();
   spawnAnimals();
   spawnVillageFolk();
+  spawnGangCrew();
 }
 
 function boot() {
@@ -5201,9 +5794,6 @@ function boot() {
     });
     window.addEventListener("beforeunload", persist);
     document.addEventListener("visibilitychange", function () { if (document.hidden) persist(); });
-    document.getElementById("posterImg").addEventListener("error", function () {
-      this.style.display = "none";
-    });
 
     requestAnimationFrame(frame);
     setTimeout(function () { if (!S.playtime) toast("Unlisted build · press <b>Esc</b> for the menu", 3000); }, 3200);
@@ -5226,7 +5816,8 @@ if (/[?&]debug/.test(location.search)) {
     QUESTS: QUESTS, COLLIDERS: COLLIDERS, BUILDINGS: BUILDINGS, INTERACTS: INTERACTS,
     NPCS: NPCS, GANG: GANG, CAN_TARGETS: CAN_TARGETS, BIKE: BIKE,
     start: startGame, pause: togglePause, punch: doPunch, gun: fireGun,
-    interact: tryInteract, ride: toggleRide, home: enterHome, leave: leaveHome,
+    interact: tryInteract, find: findNear, near: function () { return nearInteract; },
+    ride: toggleRide, home: enterHome, leave: leaveHome,
     vehicles: VEHICLES, horn: bikeHorn, gear: shiftGear, mount: mountVehicle,
     dismount: dismountBike, rideDef: rideDef, park: function () { return PARK; }, club: function () { return CLUB; },
     chore: chore, dance: startDance, danceKey: danceKey, quests: checkQuests,
@@ -5250,7 +5841,7 @@ if (/[?&]debug/.test(location.search)) {
     env: function () { return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; },
     cam: function (y, p, d) { camYaw = y; if (p !== undefined) camPitch = p; if (d) camDist = d; },
     tp: function (x, z) { player.pos.set(x, 0, z); camTarget.set(x, 1.45, z); },
-    step: function (n) { for (var i = 0; i < (n || 1); i++) { updatePlayer(0.016); updateNPCs(0.016); updateCamera(0.016); updateAmbient(0.016); } }
+    step: function (n) { for (var i = 0; i < (n || 1); i++) { if (dance.on) updateDance(0.016); else updatePlayer(0.016); updateNPCs(0.016); updateGang(0.016); updateTraffic(0.016); updateCamera(0.016); updateAmbient(0.016); } }
   };
 }
 
@@ -5410,7 +6001,7 @@ function softBuildStatic(scene) {
     var d = dyn || o.userData.dynRoot;
     if (!d) {
       if (o === WORLD.ground) { quad(0, 0, 1100, 1100, 0, softMatColor(MAT.grass), 22, 22); }
-      else if (o === WORLD.water) { quad(0, WORLD.lakeZ + 262, 900, 520, 0.28, softMatColor(MAT.water), 14, 8); }
+      else if (o === WORLD.water) { quad(POND.x, POND.z, POND.w, POND.d, 0.28, softMatColor(MAT.water), 10, 7); }
       else if (o.isInstancedMesh) {
         var cap = Math.min(o.count, 400);
         for (var i = 0; i < cap; i++) {
