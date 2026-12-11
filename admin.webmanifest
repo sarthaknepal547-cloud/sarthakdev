@@ -11,16 +11,22 @@
   "theme_color": "#0B0A0E",
   "icons": [
     {
-      "src": "icon-studio.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "icon-studio-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icon-studio-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "icon-studio.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "maskable"
+      "purpose": "any"
     }
   ],
   "shortcuts": [

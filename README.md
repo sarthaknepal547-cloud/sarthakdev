@@ -242,6 +242,25 @@ Voice lines use the device's own speech engine (`ne-NP` where installed); drop c
 `assets/game/voice/` named `masu.mp3`, `momo.mp3`, `wow.mp3`, `bye.mp3`, `chore.mp3`,
 `dance.mp3`, `gun.mp3` and the game plays those instead.
 
+### Brand marks (the little picture in search results)
+
+Search engines only draw a site's own icon when the page points at a **real, crawlable image
+file** — a `data:` URI in `rel="icon"` is invisible to them, which is why the result used to
+fall back to a grey globe. The icons are generated from the same orange serif **S** as the
+header mark:
+
+| File | Used for |
+| --- | --- |
+| `favicon.ico` | 16 / 32 / 48 / 64 — the fallback every crawler asks for at the domain root |
+| `icon-48.png`, `icon-96.png`, `icon-144.png`, `icon-192.png`, `icon-512.png` | browsers, and Google's result icon (it wants at least 48 px, multiples of 48 preferred) |
+| `apple-touch-icon.png` | 180 px full-bleed square for iOS home screens |
+| `icon-studio-192.png`, `icon-studio-512.png` | the Studio app icon |
+| `icon.svg`, `icon-studio.svg` | vector versions for anything that prefers them |
+
+To change the logo later, replace those files with your own square artwork (keep the names and
+sizes) — no HTML edits needed. Google re-reads the favicon on its next crawl of the homepage,
+usually within days; Search Console's URL Inspection → *Request indexing* nudges it along.
+
 ### How it fits together
 
 | File | Purpose |
