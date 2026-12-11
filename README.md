@@ -192,26 +192,33 @@ without handing the site to a third party.
 
 ### The unlisted game
 
-`/arcade.html` is *SARTHAK — Bhaktapur Life 3D*: an open-world life sim set in Bhaktapur,
+`/arcade.html` is *SIDDHARTH — Bhaktapur Life 3D*: an open-world life sim set in Bhaktapur,
 Nepal. It is deliberately **unlinked** from the site and `noindex`: the only way in is the URL.
 
 It is a real 3D world, not a sprite map: Bhaktapur's brick lanes and carved windows, Durbar
 Square with Nyatapola rising over five plinths, the potters' drying their clay in the square,
 juju dhau shops, Siddha Pokhari with its ghats, and the old highway east to Kathmandu —
 Durbar Square, Kasthamandap, Dharahara and the stupa — with the Himalaya on the skyline.
-Three.js (MIT, `assets/game/three.min.js`) draws it, and everything else is code:
-textures are generated on a canvas at load, models are assembled from primitives, and sound
-is synthesised with WebAudio.
+The valley floor rolls out of a heightfield into terraced fields and wooded hills, with three
+layers of Himalayan ridgelines hazing into the sky behind them; the ground you walk on, the
+camera and every ride all sample the same terrain. Three.js (MIT, `assets/game/three.min.js`)
+draws it, and everything else is code: textures are generated on a canvas at load, models are
+assembled from primitives, and sound is synthesised with WebAudio.
 
 - **Move** with WASD or the thumbstick, **left click / PUNCH** to swing, **Space** to jump,
   **Shift** to run, **E** to interact, **R** to reload, **G** to holster, **Q** to call the crew,
   **M** for the map, **Esc** to pause.
-- **Sarthak's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
+- **The radar** sits bottom-left: hill shading and contour lines, the road, the squares and pond,
+  golden landmark diamonds and every neighbour, animal and vehicle around you — turning with
+  your heading, north marked on the rim.
+- **Siddharth's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
   feed the dog and watch the VOD. Chores pay rupees and reset each morning.
 - **Scooter, bicycle, car and a little aeroplane** — throttle, gears, a horn, and E to step off.
 - **Pistol** at the range — shoot the cans, reload, and try not to hit the neighbours.
-- **The first gang** walks the square: Kiran, Sanjay and Bikram chase and knock out anyone who
-  gets in their way, and they turn on Sarthak the moment he swings at them.
+- **The squad** idles at their home base in the square. **Q** calls them over and they follow
+  Siddharth passively — they never start a fight, never touch a bystander. Punch someone and
+  only *that* person becomes the target: a short, non-lethal brawl that ends when they are
+  knocked out or back off. **Q** again sends the crew home and they stand down at once.
 - **Local craft**: throw a pot at the wheel, ring the temple bell, buy juju dhau and momos.
 - **People** everywhere: neighbours with their own errands, cows on the verge, dogs that follow
   you, chickens that scatter, scooters on the road and a paraglider over the hills.
