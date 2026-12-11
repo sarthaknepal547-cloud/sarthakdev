@@ -192,40 +192,41 @@ without handing the site to a third party.
 
 ### The unlisted game
 
-`/arcade.html` is a fan-made life sim — *MR JUNIOR: Lakeside Life* — built as a surprise
-for the Nepali streamer Mr Junior (Pokhara, Rago Gang, 800K+ subscribers). It is deliberately
-**unlinked** from the site and `noindex`: the only way in is the URL.
+`/arcade.html` is *SARTHAK — Bhaktapur Life 3D*: an open-world life sim set in Bhaktapur,
+Nepal. It is deliberately **unlinked** from the site and `noindex`: the only way in is the URL.
 
-It is a real 3D world, not a sprite map: a third-person open street along Phewa Lake with his
-house, Backseat Gaming, imPACT and its shooting range, the momo ghar, the dance stage and the
-dock. Three.js (MIT, `assets/game/three.min.js`) draws it, and everything else is code —
-textures are generated on a canvas at load, models are assembled from primitives, and sound is
-synthesised with WebAudio.
+It is a real 3D world, not a sprite map: Bhaktapur's brick lanes and carved windows, Durbar
+Square with Nyatapola rising over five plinths, the potters' drying their clay in the square,
+juju dhau shops, Siddha Pokhari with its ghats, and the old highway east to Kathmandu —
+Durbar Square, Kasthamandap, Dharahara and the stupa — with the Himalaya on the skyline.
+Three.js (MIT, `assets/game/three.min.js`) draws it, and everything else is code:
+textures are generated on a canvas at load, models are assembled from primitives, and sound
+is synthesised with WebAudio.
 
 - **Move** with WASD or the thumbstick, **left click / PUNCH** to swing, **Space** to jump,
-  **Shift** to run, **E** to interact, **R** to reload, **G** to holster, **Q** to call the gang,
+  **Shift** to run, **E** to interact, **R** to reload, **G** to holster, **Q** to call the crew,
   **M** for the map, **Esc** to pause.
-- **His house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi, feed
-  the dog and watch the VOD. Chores pay rupees and reset each morning.
-- **Scooter** parked by the gate — ride it down Lakeside Road with real throttle and steering.
-- **Pistol** at the imPACT range — shoot the cans, reload, and try not to hit the neighbours.
-- **People** everywhere: twenty neighbours with their own errands, cows on the verge, dogs that
-  follow you, chickens that scatter, scooters on the road, and a paraglider over the lake.
+- **Sarthak's house** is enterable. Inside: sleep, sweep, wash up, cook momos, water the tulsi,
+  feed the dog and watch the VOD. Chores pay rupees and reset each morning.
+- **Scooter, bicycle, car and a little aeroplane** — throttle, gears, a horn, and E to step off.
+- **Pistol** at the range — shoot the cans, reload, and try not to hit the neighbours.
+- **The first gang** walks the square: Kiran, Sanjay and Bikram chase and knock out anyone who
+  gets in their way, and they turn on Sarthak the moment he swings at them.
+- **Local craft**: throw a pot at the wheel, ring the temple bell, buy juju dhau and momos.
+- **People** everywhere: neighbours with their own errands, cows on the verge, dogs that follow
+  you, chickens that scatter, scooters on the road and a paraglider over the hills.
 - **Day and night**: a full cycle with a moving sun, glowing windows, street lamps and stars.
-- **Eight goals** with a live tracker, and an ending card with a finish code.
+- **Ten goals** with a live tracker, and an ending card with a finish code.
 
 If a browser refuses a WebGL context (hardware acceleration off, remote desktop, a locked-down
 webview), the game does not die: it falls back to a software renderer that draws the same scene
 graph into a 2D canvas with a z-buffer at reduced resolution. It looks flatter, but everything
 still plays. The pause menu labels it **SOFTWARE MODE**.
 
-Art is drawn in code — the only image files are `assets/game/junior-face.webp` and
-`assets/game/junior-poster.webp`, both cropped from promotional posters supplied by the channel.
-Voice lines use the device's own speech engine (`ne-NP` where installed); drop real clips into
-`assets/game/voice/` named `masu.mp3`, `rago.mp3`, `momo.mp3`, `wow.mp3`, `bye.mp3`,
-`chore.mp3`, `dance.mp3`, `gun.mp3` and the game plays those instead.
-
-It is a tribute, not an official product, and the page says so.
+Art is drawn entirely in code — there are no image assets beyond `three.min.js`.
+Voice lines use the device's own speech engine (`ne-NP` where installed); drop clips into
+`assets/game/voice/` named `masu.mp3`, `momo.mp3`, `wow.mp3`, `bye.mp3`, `chore.mp3`,
+`dance.mp3`, `gun.mp3` and the game plays those instead.
 
 ### How it fits together
 

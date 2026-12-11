@@ -1,5 +1,5 @@
 /* Service worker: app-shell cache so the site opens offline. */
-var CACHE = "sdn-v4";
+var CACHE = "sdn-v5";
 var SHELL = ["/", "/index.html", "/manifest.json", "/icon.svg", "/content.json"];
 
 self.addEventListener("install", function (e) {
