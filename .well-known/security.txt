@@ -1,0 +1,6 @@
+Contact: mailto:sarthaknepal547@gmail.com
+Expires: 2027-12-31T00:00:00.000Z
+Preferred-Languages: en, ne
+Canonical: https://sarthakdev.com.np/.well-known/security.txt
+Policy: https://sarthakdev.com.np/SECURITY.md
+Acknowledgments: https://sarthakdev.com.np/SECURITY.md#thanks

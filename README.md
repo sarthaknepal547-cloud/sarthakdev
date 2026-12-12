@@ -54,6 +54,34 @@ python3 -m http.server 8000
 # then visit http://localhost:8000
 ```
 
+## Security
+
+There is no server here, so the usual break-in routes — databases, logins, upload endpoints —
+simply do not exist. The full policy, including how to report something, lives in
+[`SECURITY.md`](SECURITY.md) and at <https://sarthakdev.com.np/.well-known/security.txt>.
+
+What the code does on its own:
+
+- **Content cannot become code.** Every value from `content.json` is escaped *and* every URL is
+  scheme-checked, so a tampered content file can never smuggle in a `javascript:` link.
+- **A Content-Security-Policy on every page**: only this origin's scripts and styles, fonts only
+  from Google Fonts, frames only from Maps/YouTube/Vimeo, `object-src` and `base-uri` closed,
+  forms limited to this origin and `mailto:`.
+- **No referrer leakage** (Studio sends none at all) and **no framing**: each page escapes any
+  iframe someone tries to wrap it in.
+- **The Studio token** is AES-GCM ciphertext under a PBKDF2 key (210k rounds), RAM-only while
+  unlocked, auto-locked on idle, wiped after repeated wrong passcodes.
+
+What only the owner can do, once:
+
+1. 2FA (app or passkey) on GitHub and on the email account behind it.
+2. A **fine-grained token**: this repo only, `Contents: Read and write`, 90-day expiry.
+3. Branch protection on `main` so a stolen token cannot rewrite history.
+4. **Secret scanning + push protection** in Settings → Code security (free on public repos).
+5. Registrar lock + 2FA on the domain, and DNS records exactly as GitHub Pages documents.
+
+Pages **Enforce HTTPS** is on, so the site is only served over TLS.
+
 ## Deployment
 
 The site deploys automatically via **GitHub Pages**:
