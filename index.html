@@ -6,6 +6,15 @@
 <title>Sarthak Dev Nepal</title>
 <meta name="description" content="Sarthak Dev Nepal — 18, from Bhaktapur. Photography, writing, and the things I'm building.">
 <meta name="theme-color" content="#07060A">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; frame-src https://www.google.com https://maps.google.com https://www.youtube.com https://player.vimeo.com; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self' mailto:; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* never let the site be framed by someone else */
+(function () {
+  try {
+    if (window.top !== window.self) { window.top.location = window.self.location.href; }
+  } catch (e) { document.documentElement.style.display = "none"; }
+})();
+</script>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Sarthak Dev Nepal">
 <meta property="og:description" content="Photography, writing, and the things I'm building. From Bhaktapur, Nepal.">
@@ -833,6 +842,22 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
     return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
       .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
+  /* content.json is data, not code: anything that lands in href/src must be
+     a plain link, never javascript:/data:/vbscript: — esc() alone cannot stop that */
+  function safeUrl(v, fallback) {
+    var s2 = String(v == null ? "" : v).trim();
+    if (!s2) return fallback || "";
+    var compact = s2.toLowerCase().replace(/[\u0000-\u0020]+/g, "");
+    if (/^(javascript|vbscript|data|blob|file):/.test(compact)) return fallback || "";
+    var scheme = compact.match(/^[a-z][a-z0-9+.-]*:/);
+    if (scheme) return /^(https?|mailto|tel):/.test(compact) ? s2 : (fallback || "");
+    return s2;                                   /* a plain relative path — fine */
+  }
+  /* the map is only ever the Google embed */
+  function safeMap(v) {
+    var s2 = safeUrl(v, "");
+    return /^https:\/\/(www\.)?google\.com\/maps|^https:\/\/maps\.google\.com\//i.test(s2) ? s2 : "";
+  }
 
   /* ══════════ theme ══════════ */
   $("themeToggle").addEventListener("click", function () {
@@ -966,7 +991,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
     var markEl = $("brandMark");
     if (markEl) {
       if (c.site.logoUrl) {
-        markEl.innerHTML = '<img src="' + esc(c.site.logoUrl) + '" alt="">';
+        markEl.innerHTML = '<img src="' + esc(safeUrl(c.site.logoUrl)) + '" alt="">';
         markEl.classList.add("brand__mark--img");
       } else {
         markEl.textContent = (c.site.logoLetter || "S").slice(0, 2);
@@ -987,7 +1012,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
     var thumb = state.posts.find(function (p) { return p.image; });
     var tiles = TILES.map(function (t, idx) {
       var t2 = '<button class="tile ' + t.cls + '" type="button" data-room="' + t.key + '" style="--i:' + idx + '" aria-label="Open ' + t.title + '">';
-      if (t.key === "photos" && thumb) t2 += '<img class="tile__thumb" src="' + esc(thumb.image) + '" alt="" loading="lazy">';
+      if (t.key === "photos" && thumb) t2 += '<img class="tile__thumb" src="' + esc(safeUrl(thumb.image)) + '" alt="" loading="lazy">';
       t2 += '<span class="tile__num">0' + (idx + 1) + "</span>";
       t2 += '<span class="tile__arrow" aria-hidden="true">↗</span>';
       t2 += '<span class="tile__title">' + t.title + "</span>";
@@ -1133,7 +1158,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
         body = '<div class="empty"' + rise(0) + '><h3>No photos yet</h3><p>Your gallery appears here as soon as you add images in the <a href="admin.html">editor</a>. Every one gets compressed automatically.</p></div>';
       } else {
         body = '<div class="masonry">' + state.photos.map(function (p, n) {
-          return '<figure class="shot" data-photo="' + n + '"' + rise(n) + '><img src="' + esc(p.src) + '" alt="' + esc(p.caption || "Photo") + '" loading="lazy">' +
+          return '<figure class="shot" data-photo="' + n + '"' + rise(n) + '><img src="' + esc(safeUrl(p.src)) + '" alt="' + esc(p.caption || "Photo") + '" loading="lazy">' +
             (p.caption ? "<figcaption>" + esc(p.caption) + "</figcaption>" : "") + "</figure>";
         }).join("") + "</div>";
       }
@@ -1159,7 +1184,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
         body = '<p class="lede"' + rise(0) + '>Notes from daily life — moments, places, and things worth remembering.</p>' + savedRow + '<div class="grid-cards">' +
           state.posts.map(function (p, n) {
             var media = p.image
-              ? '<div class="post-card__media"><img src="' + esc(p.image) + '" alt="" loading="lazy"></div>'
+              ? '<div class="post-card__media"><img src="' + esc(safeUrl(p.image)) + '" alt="" loading="lazy"></div>'
               : '<div class="post-card__media"><span>' + esc(p.title.charAt(0)) + "</span></div>";
             var isSv = isSaved(p.title);
             return '<button class="post-card" type="button" data-post="' + n + '"' + rise(n + 1) + ">" +
@@ -1187,13 +1212,13 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
           } else if (vimeo) {
             inner = '<iframe src="https://player.vimeo.com/video/' + vimeo[1] + '" title="' + esc(m.title || "Video") + '" loading="lazy" allowfullscreen></iframe>';
           } else if (/\.(mp4|webm|ogg)(\?|$)/i.test(m.url)) {
-            inner = '<video controls preload="metadata" src="' + esc(m.url) + '"></video>';
+            inner = '<video controls preload="metadata" src="' + esc(safeUrl(m.url)) + '"></video>';
           } else if (m.type === "audio" || /\.(mp3|m4a|wav|ogg)(\?|$)/i.test(m.url)) {
-            inner = '<audio controls preload="none" src="' + esc(m.url) + '"></audio>';
+            inner = '<audio controls preload="none" src="' + esc(safeUrl(m.url)) + '"></audio>';
           } else {
             var host = "External link";
             try { host = new URL(m.url).hostname.replace("www.", ""); } catch (e) {}
-            inner = '<a class="linkcard" href="' + esc(m.url) + '" target="_blank" rel="noopener">' +
+            inner = '<a class="linkcard" href="' + esc(safeUrl(m.url, "#")) + '" target="_blank" rel="noopener noreferrer">' +
               "<span>Hosted on " + esc(host) + "</span><span>Open &rarr;</span></a>";
           }
           return '<article class="media-card"' + rise(n) + ">" + inner +
@@ -1211,7 +1236,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
       body = '<div class="split">' +
         '<div class="panel"' + rise(0) + '>' + paras + (chips ? '<div class="chips">' + chips + "</div>" : "") + "</div>" +
         '<aside class="panel"' + rise(1) + ">" +
-          (c.about.photo ? '<img src="' + esc(c.about.photo) + '" alt="" style="border-radius:14px;margin-bottom:1rem">' : "") +
+          (c.about.photo ? '<img src="' + esc(safeUrl(c.about.photo)) + '" alt="" style="border-radius:14px;margin-bottom:1rem">' : "") +
           '<dl class="facts">' + facts + "</dl></aside>" +
       "</div>";
 
@@ -1220,7 +1245,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
         body += '<div class="panel" style="margin-top:1.2rem"' + rise(2) + ">" +
           '<p class="kicker">Downloads</p><div class="chips">' +
           files.map(function (f) {
-            return '<a class="chip" href="' + esc(f.url) + '" download rel="noopener">' + esc(f.label || "File") + " &darr;</a>";
+            return '<a class="chip" href="' + esc(safeUrl(f.url, "#")) + '" download rel="noopener">' + esc(f.label || "File") + " &darr;</a>";
           }).join("") + "</div></div>";
       }
     }
@@ -1245,11 +1270,11 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
     if (key === "contact") {
       $("roomCount").textContent = "";
       var s = c.site, rows = "";
-      if (s.displayEmail) rows += '<a class="crow" href="mailto:' + esc(s.displayEmail) + '"><div><span class="crow__label">Email</span><span class="crow__value">' + esc(s.displayEmail) + "</span></div></a>";
-      if (s.phone) rows += '<a class="crow" href="tel:' + esc(s.phoneRaw || s.phone) + '"><div><span class="crow__label">Phone</span><span class="crow__value">' + esc(s.phone) + "</span></div></a>";
-      if (s.location) rows += '<a class="crow" href="' + esc(s.mapUrl || "#") + '" target="_blank" rel="noopener"><div><span class="crow__label">Location</span><span class="crow__value">' + esc(s.location) + "</span></div></a>";
+      if (s.displayEmail) rows += '<a class="crow" href="' + esc(safeUrl("mailto:" + s.displayEmail, "#")) + '"><div><span class="crow__label">Email</span><span class="crow__value">' + esc(s.displayEmail) + "</span></div></a>";
+      if (s.phone) rows += '<a class="crow" href="' + esc(safeUrl("tel:" + (s.phoneRaw || s.phone), "#")) + '"><div><span class="crow__label">Phone</span><span class="crow__value">' + esc(s.phone) + "</span></div></a>";
+      if (s.location) rows += '<a class="crow" href="' + esc(safeUrl(s.mapUrl, "#")) + '" target="_blank" rel="noopener noreferrer"><div><span class="crow__label">Location</span><span class="crow__value">' + esc(s.location) + "</span></div></a>";
       var socials = state.socials.map(function (x) {
-        return '<a class="social" href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.label) + "</a>";
+        return '<a class="social" href="' + esc(safeUrl(x.url, "#")) + '" target="_blank" rel="noopener noreferrer">' + esc(x.label) + "</a>";
       }).join("");
       var form = c.contact.showForm ? (
         '<form class="cform" id="cform">' +
@@ -1264,7 +1289,7 @@ noscript .wrap { padding: 6rem 2rem; max-width: 640px; margin: 0 auto; }
         '<div class="panel"' + rise(0) + '><div>' + rows + "</div>" +
           '<button class="btn" type="button" id="vcardBtn" style="margin-top:1.1rem">Save contact</button>' +
           (socials ? '<div class="socials">' + socials + "</div>" : "") +
-          (s.mapEmbed ? '<div class="map-frame"><iframe src="' + esc(s.mapEmbed) + '" loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade"></iframe></div>' : "") +
+          (safeMap(s.mapEmbed) ? '<div class="map-frame"><iframe src="' + esc(safeMap(s.mapEmbed)) + '" loading="lazy" title="Map" referrerpolicy="no-referrer-when-downgrade"></iframe></div>' : "") +
         "</div>" +
         '<div class="panel"' + rise(1) + ">" + form + "</div></div>";
     }
